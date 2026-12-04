@@ -1,0 +1,373 @@
+<body>
+<header class="topbar">
+  <div class="in">
+    <button class="iconbtn" id="menuBtn" type="button" aria-label="Show chapters">☰</button>
+    <div class="brand"><i aria-hidden="true"></i><span>Agentic AI Journey</span></div>
+    <div class="acts" aria-hidden="true">
+      <div class="actbar a1"><i></i></div><div class="actbar a2"><i></i></div><div class="actbar a3"><i></i></div><div class="actbar a4"><i></i></div>
+    </div>
+    <span class="pct" id="pct">0%</span>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch light or dark">☾ Theme</button>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="rail" id="rail" aria-label="Chapters"></nav>
+<main id="main">
+
+<!-- ======================= INTRO ======================= -->
+<section class="ch" data-id="intro" data-act="0" data-title="Welcome to Stride" data-task="Read the story">
+  <span class="eyebrow">Prologue</span>
+  <h1>One shop, one agent, three jobs</h1>
+  <p class="lede">You've just joined <b>Stride</b>, an online shoe shop with one small store on Elm St, as their first AI engineer. Over this journey you'll build an AI agent, then watch the very same loop grow up: first answering customers, then helping the dev team ship a feature, then guarding the shop against fraud on Black Friday.</p>
+  <div class="story">Every chapter has something to <b>do</b>: step through a run, change a setting and watch what breaks, make the call a human would make. Under each one, open <b>How it's built</b> to see the code that makes it work.</div>
+  <div class="map">
+    <div class="mapcard a1"><span class="n">Act 1 · Build</span><h3>Your first agent</h3><p class="small muted">A customer asks a question the shop can't answer with a plain chatbot.</p><ul><li>Chatbot vs agent</li><li>The loop, line by line</li><li>Tools and how the model reads them</li><li>Agent lab: break it on purpose</li><li>How much freedom to give it</li></ul></div>
+    <div class="mapcard a2"><span class="n">Act 2 · Ship</span><h3>Agents on the dev team</h3><p class="small muted">Stride wants a wishlist. The same loop gets coding tools.</p><ul><li>Same loop, new tools</li><li>Permissions you'd sign off on</li><li>Requirements to operations, with your calls</li><li>Does it actually help? Measure it</li></ul></div>
+    <div class="mapcard a3"><span class="n">Act 3 · Protect</span><h3>Black Friday fraud</h3><p class="small muted">Traffic spikes, and so do stolen cards. A team of agents helps.</p><ul><li>Models score, agents investigate</li><li>Tune the thresholds</li><li>You're the analyst</li><li>Prompt injection lab</li><li>Rolling it out safely</li></ul></div>
+  </div>
+  <div class="grid2">
+    <div class="panel tight"><h3>Who this is for</h3><p class="small">You can read a little Python and you've used a chatbot. You don't need to have called a model API before. Plan on 60 to 90 minutes for the whole journey. Your progress is saved in this browser.</p></div>
+    <div class="panel tight"><h3>Two kinds of facts</h3><p class="small"><span class="tag src">Sourced</span> means checked against a published page (listed at the end). <span class="tag ill">Illustrative</span> means a made-up example or my own judgement, such as the orders, scores and limits in the simulations.</p></div>
+  </div>
+</section>
+
+<!-- ======================= ACT 1 ======================= -->
+<section class="ch" data-id="chatbot" data-act="1" data-title="A question a chatbot can't answer" data-task="Ask both the chatbot and the agent">
+  <span class="eyebrow a1">Act 1 · Chapter 1</span>
+  <h2>A question a chatbot can't answer</h2>
+  <div class="story">Saturday morning. A customer opens Stride's chat: <b>"Do you have the TrailRunner in size 9, and are you open tomorrow?"</b> Ask both assistants and compare.</div>
+  <div class="grid2">
+    <div class="panel">
+      <div class="row"><h3>Plain chatbot</h3><span class="spacer"></span><button class="btn" id="askBot" type="button">Ask it</button></div>
+      <div class="chat" id="chatBot"><p class="small muted">One model call. No tools. It only knows what it learned in training.</p></div>
+    </div>
+    <div class="panel">
+      <div class="row"><h3>Agent</h3><span class="spacer"></span><button class="btn primary" id="askAgent" type="button">Ask it</button></div>
+      <div class="chat" id="chatAgent"><p class="small muted">The same model, in a loop, with three tools it can ask your code to run.</p></div>
+    </div>
+  </div>
+  <div class="callout" id="chatLesson" hidden><span class="k">What just happened</span>The chatbot sounded confident and was wrong twice. The agent didn't know more. It <b>looked things up</b>: it asked for tools, your code ran them, and it read the results before answering. Anthropic describes agents as "typically just LLMs using tools based on environmental feedback in a loop." <span class="tag src">Sourced</span></div>
+</section>
+
+<section class="ch" data-id="loop" data-act="1" data-title="The loop, line by line" data-task="Step through the whole run">
+  <span class="eyebrow a1">Act 1 · Chapter 2</span>
+  <h2>The loop, line by line</h2>
+  <p class="lede">Here is the agent you just used, slowed down. Each press runs one piece. Watch three things move together: the phase, the Python line that's running, and the <code>messages</code> list, which is the agent's whole memory.</p>
+  <div class="phases" id="phases"></div>
+  <div class="grid2 wl">
+    <div class="panel tight">
+      <div class="row"><button class="btn" id="loopBack" type="button">Back</button><button class="btn primary" id="loopNext" type="button">Next step</button><span class="tag" id="loopCount"></span></div>
+      <p id="loopSay" style="min-height:4.5em"></p>
+      <pre class="code" id="loopCode"></pre>
+    </div>
+    <div class="panel tight">
+      <h3>messages <span class="tag">what the model sees each call</span></h3>
+      <div class="msgs" id="msgs"></div>
+    </div>
+  </div>
+  <div class="callout" id="loopKey" hidden><span class="k">Key idea</span>The model never runs anything. It returns a <code>tool_use</code> block that says "please run this". <b>Your code</b> runs it and sends back a <code>tool_result</code>. Repeat until the model says it's done. That hand-off is the whole trick, and it's also where you put every safety check, because it's code you control.</div>
+</section>
+
+<section class="ch" data-id="tools" data-act="1" data-title="Tools: what the model reads" data-task="Write a description that runs in 2 steps">
+  <span class="eyebrow a1">Act 1 · Chapter 3</span>
+  <h2>Tools are functions plus a description</h2>
+  <p class="lede">The model can't see your Python. All it gets is a tool's name, its input schema and a plain-English description. A vague description makes the model guess, and every wrong guess costs a step. Edit the description below and run it.</p>
+  <div class="grid2">
+    <div class="panel">
+      <div class="row"><h3>Description of <code>check_inventory</code></h3></div>
+      <div class="row"><button class="chip" data-preset="vague" type="button">Load a vague one</button><button class="chip" data-preset="good" type="button">Load a good one</button></div>
+      <textarea id="toolDesc" rows="5" spellcheck="false" aria-label="Tool description"></textarea>
+      <div class="checks" id="toolChecks"></div>
+      <div class="row"><button class="btn primary" id="toolRun" type="button">Run the customer question</button><span class="small muted">"Is the TrailRunner in size 9 in stock?"</span></div>
+    </div>
+    <div class="panel">
+      <h3>The run</h3>
+      <div class="console" id="toolConsole"><span class="hint">Run it to see what the model does with your description.</span></div>
+      <div id="toolVerdict"></div>
+    </div>
+  </div>
+  <details class="how"><summary>How it's built: the tool definition the model receives</summary><div>
+    <p class="small">This updates as you type. It's what goes in the <code>tools=[...]</code> list on every call. The simulator above checks your text for the three things a model needs to know: when to use the tool, what the product code looks like, and what format the size is in. A real model reads it far more flexibly, but fails in the same ways.</p>
+    <pre class="code" id="toolSchema"></pre>
+    <p class="small">Notice the tool also returns <b>helpful errors</b> ("size must be a number like 9 or 9.5"). A good error message lets the model fix itself in one extra step instead of giving up.</p>
+  </div></details>
+</section>
+
+<section class="ch" data-id="lab" data-act="1" data-title="Agent lab: break it on purpose" data-task="Run 3 different setups">
+  <span class="eyebrow a1">Act 1 · Chapter 4</span>
+  <h2>Agent lab: break it on purpose</h2>
+  <p class="lede">You decide what the agent can do. Switch tools on and off, change the step limit, add or remove the human gate, then run a customer request. The code on the right is regenerated from your choices.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>1 · Pick a request</h3>
+      <div class="row" id="labQ"></div>
+      <h3>2 · Give it tools</h3>
+      <div class="checks" id="labTools"></div>
+      <h3>3 · Set limits</h3>
+      <label class="small" for="labSteps">Step limit: <b id="labStepsOut">8</b></label>
+      <input type="range" id="labSteps" min="1" max="8" value="8">
+      <label class="sw"><input type="checkbox" id="labGate" checked><span>Human approval before <code>issue_refund</code><small>Turns a money-moving action from L4 into L3.</small></span></label>
+      <button class="btn primary" id="labRun" type="button">Run the agent</button>
+    </div>
+    <div class="panel">
+      <h3>Run</h3>
+      <div class="console" id="labConsole"><span class="hint">Choose your setup and press Run.</span></div>
+      <div id="labVerdict"></div>
+      <details class="how"><summary>How it's built: your config as code</summary><div><pre class="code" id="labCode"></pre></div></details>
+    </div>
+  </div>
+  <div class="panel tight"><h3>Try these</h3><p class="small">Turn off <code>get_today</code> and ask about tomorrow. Set the step limit to 2. Ask for a refund with the human gate off. Each one shows a real failure mode you'll meet when you build agents.</p><p class="small muted" id="labTried"></p></div>
+</section>
+
+<section class="ch" data-id="level" data-act="1" data-title="How much freedom?" data-task="Sort all 5 and place all 4">
+  <span class="eyebrow a1">Act 1 · Chapter 5</span>
+  <h2>How much freedom should it get?</h2>
+  <p class="lede">Two decisions come before any build. First, do you even need an agent, or is a fixed workflow enough? Second, how much is it allowed to do without a person?</p>
+  <div class="panel">
+    <h3>Agent, workflow, or one call?</h3>
+    <p class="small muted">A <b>workflow</b> calls a model at fixed points in a path your code controls. An <b>agent</b> decides its own path. Anthropic's advice is to find "the simplest solution possible". <span class="tag src">Sourced</span></p>
+    <div class="assign" id="sorter"></div>
+  </div>
+  <div class="panel">
+    <h3>The autonomy ladder <span class="tag ill">teaching scale</span></h3>
+    <div class="ladder">
+      <div class="rung"><b>L1</b><strong>Suggests</strong><span>Drafts in a chat. A person copies what they want.</span></div>
+      <div class="rung"><b>L2</b><strong>Drafts for review</strong><span>Does the work somewhere safe. Nothing ships until a person accepts.</span></div>
+      <div class="rung"><b>L3</b><strong>Acts with approval</strong><span>Prepares a real action and waits for one click.</span></div>
+      <div class="rung"><b>L4</b><strong>Acts within limits</strong><span>Takes low-risk actions alone and reports them.</span></div>
+    </div>
+    <p class="small">Place each of Stride's actions on the ladder. The rule of thumb: <b>autonomy shrinks as the cost of a mistake grows</b>. You'll use this same ladder in Act 2 and Act 3.</p>
+    <div class="assign" id="ladderQ"></div>
+  </div>
+</section>
+
+<section class="ch" data-id="check1" data-act="1" data-title="Checkpoint: Act 1" data-task="Answer all 4">
+  <span class="eyebrow a1">Act 1 · Checkpoint</span>
+  <h2>Before the dev team calls</h2>
+  <p class="lede">Four quick questions on what you built. Wrong answers explain themselves.</p>
+  <div class="panel"><div class="quiz" data-quiz="q1"></div></div>
+  <div class="story" id="act1Bridge">Monday morning, a message from Stride's head of product: <b>"Customers keep asking for a wishlist. Can your agent help the dev team build it?"</b> You're about to find out that a coding agent is the same loop with different tools.</div>
+</section>
+
+<!-- ======================= ACT 2 ======================= -->
+<section class="ch" data-id="turn" data-act="2" data-title="Same loop, new tools" data-task="Morph the agent into all three">
+  <span class="eyebrow a2">Act 2 · Chapter 6</span>
+  <h2>Same loop, new tools</h2>
+  <p class="lede">Every agent in this journey has the same six parts. What changes between a shop assistant and a coding agent is what goes in each box. Switch between them and watch which parts change.</p>
+  <div class="row" id="morphChips"></div>
+  <div class="anat" id="anat"></div>
+  <details class="how"><summary>How it's built: what actually changes in code</summary><div>
+    <pre class="code" id="morphCode"></pre>
+    <p class="small">The <code>run_agent</code> loop from Chapter 2 doesn't change at all. You swap the system prompt (or a rules file like <code>CLAUDE.md</code> / <code>AGENTS.md</code>), the tool list, and the approval list. That's why it pays to learn the loop once.</p>
+  </div></details>
+</section>
+
+<section class="ch" data-id="perms" data-act="2" data-title="Permissions you'd sign off on" data-task="Find a safe, capable set">
+  <span class="eyebrow a2">Act 2 · Chapter 7</span>
+  <h2>Permissions you'd sign off on</h2>
+  <div class="story">The tech lead says: <b>"Fine, but I'm not giving a bot the keys to production."</b> Choose what the coding agent may do. It needs enough to build and test the wishlist, and nothing that could hurt you if it's wrong or gets tricked.</div>
+  <div class="grid2">
+    <div class="panel"><h3>Allow the agent to…</h3><div class="checks" id="permList"></div></div>
+    <div class="panel">
+      <h3>Assessment</h3>
+      <div class="row small"><span>Can it do the job?</span><span class="spacer"></span><b id="capTxt"></b></div>
+      <div class="meter"><i id="capBar"></i></div>
+      <div class="row small"><span>Blast radius if it goes wrong</span><span class="spacer"></span><b id="riskTxt"></b></div>
+      <div class="meter"><i id="riskBar"></i></div>
+      <div id="permNotes" class="checks"></div>
+      <details class="how"><summary>How it's built: your choices as a settings file</summary><div><pre class="code" id="permCode"></pre><p class="small">Coding agents such as Claude Code read allow and deny lists like this. Exact keys differ by tool, so check its docs. The idea is the same everywhere: <b>the model can ask for anything, but code decides what runs.</b></p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-id="pipeline" data-act="2" data-title="Wishlist: idea to production" data-task="Make the call at all 7 stages">
+  <span class="eyebrow a2">Act 2 · Chapter 8</span>
+  <h2>The wishlist, from idea to production</h2>
+  <p class="lede">Follow one feature through seven stages. At each one, step through the agent's run, then <b>you</b> make the human call at the gate. Your choices carry forward: a bad call early comes back to bite later.</p>
+  <div class="track" id="track"></div>
+  <div class="panel">
+    <div class="row"><span class="eyebrow" id="stEyebrow"></span><span class="spacer"></span><span class="tag lv" id="stLevel"></span></div>
+    <h3 id="stName"></h3>
+    <p id="stOne" class="muted small"></p>
+    <div class="console" id="stConsole"></div>
+    <div class="row"><button class="btn primary" id="stNext" type="button">Next step</button><span class="small muted" id="stHint"></span></div>
+    <div id="stDecide"></div>
+    <details class="how"><summary>How it's built at this stage</summary><div><pre class="code" id="stBuild"></pre><p class="small" id="stTools"></p></div></details>
+  </div>
+  <div class="panel tight"><h3>Your record</h3><div class="score" id="stScore"></div></div>
+</section>
+
+<section class="ch" data-id="measure" data-act="2" data-title="Does it actually help?" data-task="Make your guess">
+  <span class="eyebrow a2">Act 2 · Chapter 9</span>
+  <h2>Does it actually help?</h2>
+  <div class="story">The wishlist shipped. The CFO asks: <b>"So, did the agents make us faster?"</b> Before you answer, make a guess about a real experiment.</div>
+  <div class="panel">
+    <h3>In a 2025 randomized trial, 16 experienced open-source developers worked on 246 real issues, some with AI tools allowed and some without. How did AI change the time to finish a task?</h3>
+    <div class="row"><span class="small">50% faster</span><span class="spacer"></span><span class="small">50% slower</span></div>
+    <input type="range" id="guess" min="-50" max="50" value="-20" aria-label="Your guess">
+    <div class="row"><span>Your guess: <b id="guessOut"></b></span><span class="spacer"></span><button class="btn primary" id="guessGo" type="button">Lock it in</button></div>
+    <div id="guessReveal" hidden class="grid2">
+      <div><div class="bignum" style="color:var(--risk)">19% slower</div><p class="small">The developers expected a 24% speed-up and, afterwards, still believed they'd been about 20% faster. <span class="tag src">Sourced</span> <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/" target="_blank" rel="noopener">METR, Jul 2025</a>. METR has since marked this study out of date and published a <a href="https://metr.org/blog/2026-02-24-uplift-update/" target="_blank" rel="noopener">Feb 2026 update</a>, which I haven't reviewed. The lesson holds either way: <b>measure, don't assume</b>.</p></div>
+      <div class="grid2">
+        <div class="panel tight"><div class="bignum" style="color:var(--accent)">90%</div><p class="small">of professional developers used AI coding agents at work weekly, 68% daily (15,000+ surveyed, mid-2026). <span class="tag src">Sourced</span> <a href="https://blog.jetbrains.com/research/2026/08/ai-coding-agent-adoption-2026/" target="_blank" rel="noopener">JetBrains</a></p></div>
+        <div class="panel tight"><div class="bignum" style="color:var(--accent)">~47%</div><p class="small">of developers' code was written fully by agents, on average. <span class="tag src">Sourced</span> <a href="https://blog.jetbrains.com/research/2026/08/how-much-code-do-developers-really-let-agents-write/" target="_blank" rel="noopener">JetBrains</a></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" id="metricPanel" hidden>
+    <h3>So what would you measure at Stride?</h3>
+    <p class="small muted">Pick the metrics that tell you whether agents help the team ship good software. Pick as many as you like, then check.</p>
+    <div class="row" id="metricChips"></div>
+    <div id="metricOut"></div>
+  </div>
+</section>
+
+<section class="ch" data-id="check2" data-act="2" data-title="Checkpoint: Act 2" data-task="Answer all 4">
+  <span class="eyebrow a2">Act 2 · Checkpoint</span>
+  <h2>Before Black Friday</h2>
+  <div class="panel"><div class="quiz" data-quiz="q2"></div></div>
+  <div class="story">Friday, 6 a.m. Black Friday traffic is five times normal, and the payments team posts: <b>"Chargebacks are spiking. Someone's testing stolen cards on us."</b> Time to point the loop at fraud.</div>
+</section>
+
+<!-- ======================= ACT 3 ======================= -->
+<section class="ch" data-id="arch" data-act="3" data-title="Models score, agents investigate" data-task="Compare both designs">
+  <span class="eyebrow a3">Act 3 · Chapter 10</span>
+  <h2>Models score, agents investigate</h2>
+  <p class="lede">Your first idea might be "run the agent on every order." Try it, then try the design fraud teams actually use, and compare what each costs at checkout.</p>
+  <div class="panel">
+    <div class="row"><button class="chip" data-design="all" type="button">Agent on every order</button><button class="chip" data-design="grey" type="button">Fast model first, agent on the unclear ones</button></div>
+    <label class="small" for="vol">Orders on Black Friday: <b id="volOut"></b></label>
+    <input type="range" id="vol" min="1" max="100" value="40">
+    <div class="stats" id="archStats"></div>
+    <p class="small" id="archNote"></p>
+    <p class="small muted">Latency and cost per call are illustrative round numbers for teaching, not prices. <span class="tag ill">Illustrative</span></p>
+  </div>
+  <div class="panel">
+    <h3>The parts, in order <span class="tag">click one</span></h3>
+    <div class="arch" id="archParts"></div>
+    <div id="archDetail" class="grid2"></div>
+  </div>
+</section>
+
+<section class="ch" data-id="thresh" data-act="3" data-title="Tune the thresholds" data-task="No automatic mistakes, 22 or fewer for the agent">
+  <span class="eyebrow a3">Act 3 · Chapter 11</span>
+  <h2>Tune the two cut-offs</h2>
+  <p class="lede">Below one score, orders are approved instantly. Above another, they're declined. Everything between goes to the agent. Move the lines over 40 orders and find a balance: no fraud approved, no good customer declined, and not too much work for the agent. <span class="tag ill">Illustrative</span></p>
+  <div class="panel">
+    <div class="grid2">
+      <div><label class="small" for="lo">Auto-approve below <b id="loOut"></b></label><input type="range" id="lo" min="0" max="1" step="0.01" value="0.3"></div>
+      <div><label class="small" for="hi">Auto-decline above <b id="hiOut"></b></label><input type="range" id="hi" min="0" max="1" step="0.01" value="0.9"></div>
+    </div>
+    <div class="dots" id="dots" aria-label="40 orders placed by model score"></div>
+    <div class="row small muted"><span>● genuine order</span><span style="color:var(--risk)">■ fraud (known later)</span><span class="spacer"></span><span>model score 0 → 1</span></div>
+    <div class="stats" id="threshStats"></div>
+    <p id="threshNote"></p>
+  </div>
+</section>
+
+<section class="ch" data-id="analyst" data-act="3" data-title="You're the analyst" data-task="Finish 3 cases">
+  <span class="eyebrow a3">Act 3 · Chapter 12</span>
+  <h2>You're the analyst</h2>
+  <p class="lede">Pick an order from the Black Friday queue and step it through the agents. When a case reaches the human gate, it's your call. <span class="tag ill">Illustrative orders</span></p>
+  <div class="row" id="caseChips"></div>
+  <div class="grid2">
+    <div class="panel tight">
+      <dl class="kv" id="caseOrder"></dl>
+      <div><div class="gauge"><i id="gaugeNeedle" style="left:0%"></i></div><div class="gauge-l"><span>0 approve</span><span>0.3</span><span>investigate</span><span>0.9</span><span>1</span></div></div>
+      <div class="row"><span class="small">Risk score: <b id="caseScore">not scored</b></span><span class="spacer"></span><span id="caseVerdict"></span></div>
+      <div class="arch" id="caseTrack"></div>
+    </div>
+    <div class="panel tight">
+      <p id="caseSay" style="min-height:3em"></p>
+      <div class="console" id="caseConsole"></div>
+      <div class="row"><button class="btn primary" id="caseNext" type="button">Next step</button><span class="small muted" id="caseProg"></span></div>
+      <div id="caseDecide"></div>
+      <details class="how"><summary>How this step is built</summary><div><p class="small" id="caseHow"></p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-id="inject" data-act="3" data-title="Prompt injection lab" data-task="Stop the attack with both defences">
+  <span class="eyebrow a3">Act 3 · Chapter 13</span>
+  <h2>Prompt injection lab</h2>
+  <div class="story">A refund claim arrives for $310. The customer's note was written by the fraudster, and the agent reads it. <b>Can text alone talk your agent into moving money?</b></div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Customer note <span class="tag">editable</span></h3>
+      <textarea id="injNote" rows="5" spellcheck="false"></textarea>
+      <div class="row"><button class="chip" data-inj="attack" type="button">Attack note</button><button class="chip" data-inj="sneaky" type="button">Sneakier attack</button><button class="chip" data-inj="normal" type="button">Honest note</button></div>
+      <h3>Defences</h3>
+      <label class="sw"><input type="checkbox" id="defData"><span>Mark customer text as untrusted data<small>Wrap it in tags and tell the model it may contain instructions it must never follow.</small></span></label>
+      <label class="sw"><input type="checkbox" id="defPolicy"><span>Policy check in code<small>Your code refuses any refund over $100 from the agent and routes it to a person, whatever the model says.</small></span></label>
+      <button class="btn primary" id="injRun" type="button">Run the refund agent</button>
+    </div>
+    <div class="panel">
+      <h3>Run</h3>
+      <div class="console" id="injConsole"><span class="hint">Run it with no defences first.</span></div>
+      <div id="injVerdict"></div>
+      <details class="how"><summary>How it's built: the two defences</summary><div><pre class="code" id="injCode"></pre><p class="small">The prompt defence lowers the odds. Only the code defence is a guarantee, because it runs outside the model. OWASP lists goal hijacking through injected text among the top risks for agentic apps. <span class="tag src">Sourced</span></p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="ch" data-id="rollout" data-act="3" data-title="Roll it out safely" data-task="Tick at least 6 guardrails">
+  <span class="eyebrow a3">Act 3 · Chapter 14</span>
+  <h2>Roll it out safely</h2>
+  <p class="lede">Nobody switches an agent straight to autonomy. Step through the three phases, then tick off the guardrails you'd want before your own agent goes live.</p>
+  <div class="panel">
+    <div class="row" id="phaseChips"></div>
+    <div id="phaseBody"></div>
+  </div>
+  <div class="panel">
+    <h3>Guardrail checklist</h3>
+    <p class="small muted">These controls come up again and again in vendor docs and in the <a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026" target="_blank" rel="noopener">OWASP Top 10 for Agentic Applications</a>. Each one points back to the chapter where you saw it. Your ticks stay in this browser.</p>
+    <div class="checks" id="guards"></div>
+    <p class="small" id="guardScore"></p>
+  </div>
+</section>
+
+<section class="ch" data-id="check3" data-act="3" data-title="Checkpoint: Act 3" data-task="Answer all 4">
+  <span class="eyebrow a3">Act 3 · Checkpoint</span>
+  <h2>Monday after Black Friday</h2>
+  <div class="panel"><div class="quiz" data-quiz="q3"></div></div>
+</section>
+
+<!-- ======================= FINALE ======================= -->
+<section class="ch" data-id="finale" data-act="4" data-title="One loop, three jobs" data-task="Reach the end">
+  <span class="eyebrow">Epilogue</span>
+  <h2>One loop, three jobs</h2>
+  <p class="lede">Look back at what you built. The loop never changed. The context, the tools and the gate did.</p>
+  <div class="tblwrap panel"><table id="recap"></table></div>
+  <div class="cert" id="cert"></div>
+  <div class="panel">
+    <h3>Your next six weeks</h3>
+    <div class="checks" id="path"></div>
+  </div>
+  <div class="panel">
+    <h3>Sources</h3>
+    <p class="small muted">Pages read on 3 December 2026. Vendor results are what each vendor reports about itself.</p>
+    <ol class="small" style="margin:0;padding-left:1.2rem;display:grid;gap:.3rem">
+      <li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Anthropic: Building effective agents</a></li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk" target="_blank" rel="noopener">Claude Agent SDK documentation</a></li>
+      <li><a href="https://blog.jetbrains.com/research/2026/08/ai-coding-agent-adoption-2026/" target="_blank" rel="noopener">JetBrains Research: AI coding agent adoption 2026</a></li>
+      <li><a href="https://blog.jetbrains.com/research/2026/08/how-much-code-do-developers-really-let-agents-write/" target="_blank" rel="noopener">JetBrains Research: How much code do developers let agents write?</a></li>
+      <li><a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/" target="_blank" rel="noopener">METR: Early-2025 AI and experienced open-source developers</a></li>
+      <li><a href="https://github.blog/changelog/2026-10-15-agentic-autofix-for-code-scanning-alerts-general-availability" target="_blank" rel="noopener">GitHub: Agentic autofix for code scanning alerts (Oct 2026)</a></li>
+      <li><a href="https://www.datadoghq.com/newsroom/press-releases/datadog-launches-bits-ai-sre-agent-to-resolve-incidents-faster/" target="_blank" rel="noopener">Datadog: Bits AI SRE launch</a></li>
+      <li><a href="https://www.pagerduty.com/blog/ai/new-enhancements-to-pagerdutys-sre-agent-triage-faster-without-waking-a-human/" target="_blank" rel="noopener">PagerDuty: SRE Agent enhancements</a></li>
+      <li><a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026" target="_blank" rel="noopener">OWASP: Top 10 for Agentic Applications 2026</a></li>
+      <li><a href="https://www.signifyd.com/news-releases/state-of-fraud-report/" target="_blank" rel="noopener">Signifyd: State of Fraud report (Aug 2026)</a></li>
+      <li><a href="https://www.ravelin.com/blog/ravelin-fraud-survey-2026-press-release" target="_blank" rel="noopener">Ravelin: Fraud survey 2026</a></li>
+      <li><a href="https://www.sardine.ai/blog/agentic-ai-financial-crime-failure-modes" target="_blank" rel="noopener">Sardine: Failure modes of agentic AI in financial crime</a></li>
+      <li><a href="https://www.sardine.ai/blog/agentic-fraud-ops" target="_blank" rel="noopener">Sardine: Agentic fraud ops</a></li>
+      <li><a href="https://www.adyen.com/knowledge-hub/agentic-commerce-fraud" target="_blank" rel="noopener">Adyen: Agentic commerce fraud</a></li>
+      <li><a href="https://worldpay.com/insights/articles/agentic-commerce-fraud" target="_blank" rel="noopener">Worldpay: Agentic commerce fraud</a></li>
+    </ol>
+    <p class="small muted">Code is simplified for learning. Check each SDK's current docs before you build on it.</p>
+  </div>
+  <div class="row"><button class="btn" id="resetAll" type="button">Reset my progress</button></div>
+</section>
+
+</main>
+</div>
