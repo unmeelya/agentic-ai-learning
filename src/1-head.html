@@ -280,6 +280,35 @@ dl.kv dd{margin:0}
 .mapcard ul{margin:0;padding-left:1.1rem;font-size:.88rem;color:var(--muted)}
 .cert{border-radius:16px;padding:1.4rem;background:linear-gradient(135deg,var(--accent-soft),color-mix(in srgb,var(--act3) 14%,var(--surface)));border:1px solid var(--line);display:grid;gap:.6rem}
 
+/* ---------- evals, folders, context ---------- */
+.panel>*{min-width:0}
+#fsDetail{display:grid;gap:.5rem}
+#fsQuiz .a{grid-template-columns:minmax(0,1fr)}
+.evgrid{display:grid;gap:.3rem;margin-bottom:.5rem}
+.evrow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.35rem .55rem;border-radius:8px;background:var(--sunk);transition:background .3s}
+.evrow.reg{background:var(--risk-soft)}.evrow.fix{background:var(--ok-soft)}
+.evk{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ok);flex:none}
+.evk.fail{background:var(--risk)}.evk.reg{background:var(--risk);box-shadow:0 0 0 2px var(--risk-soft),0 0 0 3px var(--risk)}.evk.fix{background:var(--ok);box-shadow:0 0 0 2px var(--ok-soft),0 0 0 3px var(--ok)}
+.evk.warn{background:var(--warn)}.evk.sub{background:var(--act2)}.evk.gate{background:var(--gate)}
+label.sw.shipped{opacity:.6}
+.tree{display:grid;gap:1px;font-family:var(--f-mono);font-size:.84rem;margin:.6rem 0;border:1px solid var(--line);border-radius:10px;padding:.35rem;background:var(--surface)}
+.tree button{display:flex;gap:.45rem;align-items:center;width:100%;text-align:left;border:0;background:none;padding:.3rem .5rem;border-radius:6px;box-shadow:inset 3px 0 0 transparent;transition:background .2s,box-shadow .2s}
+.tree button:hover{background:var(--sunk)}
+.tree button[aria-pressed="true"]{background:var(--accent-soft);font-weight:600}
+.tree button.dir{color:var(--muted);cursor:default}
+.tree .ic{color:var(--muted);width:.8em}
+.tree .st{margin-left:auto;font-size:.68rem;padding:.05rem .45rem;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap;font-family:var(--f-body)}
+.tree .in{box-shadow:inset 3px 0 0 var(--ok)}.tree .in .st,.tree .run .st{background:var(--ok-soft);color:var(--ok)}
+.tree .run{box-shadow:inset 3px 0 0 var(--ok)}
+.tree .menu{box-shadow:inset 3px 0 0 var(--warn)}.tree .menu .st{background:var(--warn-soft);color:var(--warn)}
+.tree .sub{box-shadow:inset 3px 0 0 var(--act2)}.tree .sub .st{color:var(--act2)}
+.tree .gate,.tree .chg{box-shadow:inset 3px 0 0 var(--gate)}.tree .gate .st,.tree .chg .st{background:var(--gate-soft);color:var(--gate)}
+.tree .blk{box-shadow:inset 3px 0 0 var(--risk)}.tree .blk .st{background:var(--risk-soft);color:var(--risk)}
+.tree .read .st{color:var(--accent)}
+.cxchart{display:flex;align-items:flex-end;gap:1px;height:150px;background:var(--sunk);border-radius:10px;padding:6px;margin-bottom:.5rem;background-image:linear-gradient(to top,transparent calc(50% - 1px),var(--line) 50%,transparent calc(50% + 1px))}
+.cxchart i{flex:1;min-width:1px;border-radius:2px 2px 0 0;background:var(--ok)}
+.cxchart i.warn{background:var(--warn)}.cxchart i.fail{background:var(--risk)}
+
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr);gap:0}
   nav.rail{display:none;position:fixed;inset:52px 0 0 0;z-index:30;background:var(--bg);max-height:none;padding:1rem 16px 3rem}

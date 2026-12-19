@@ -1,9 +1,9 @@
 # Agentic AI Journey
 
-One interactive course on agentic AI, told as a single story. You join **Stride**, a small online shoe shop, as its first AI engineer, and the same agent loop grows with you:
+One interactive course on agentic AI, told as a single story. You join **Acme Shoe Co.** (a made-up company), a small online shoe shop, as its first AI engineer, and the same agent loop grows with you:
 
-1. **Act 1 · Build your first agent**: chatbot vs agent, the loop line by line, tool descriptions, an agent lab you can break on purpose, autonomy levels.
-2. **Act 2 · Agents on the dev team**: the same loop with coding tools, a permissions builder, a wishlist feature from requirements to operations where you make the human call at each gate, and how to measure whether agents help.
+1. **Act 1 · Build your first agent**: chatbot vs agent, the loop line by line, tool descriptions, an agent lab you can break on purpose, autonomy levels, and an eval set that catches regressions before they ship.
+2. **Act 2 · Agents on the dev team**: the same loop with coding tools, the folders and files a coding agent reads (and how to lay out an agent project), managing the context window over a long run, a permissions builder, a wishlist feature from requirements to operations where you make the human call at each gate, and how to measure whether agents help.
 3. **Act 3 · Black Friday fraud**: models score and agents investigate, threshold tuning, working real-looking cases as the analyst, a prompt injection lab, and a safe rollout plan.
 
 Every chapter has something to do, and a **How it's built** panel with the code behind it. Progress is saved in your browser.

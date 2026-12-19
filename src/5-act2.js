@@ -283,4 +283,190 @@ memory: past_incidents   # "have we seen this before?"`,
     pick.has(i)?pick.delete(i):pick.add(i); b.setAttribute('aria-pressed',pick.has(i)); b.classList.remove('ok','no');
   });
 })();
+/* ---------- Ch8: folders the agent reads ---------- */
+(function(){
+  const LOAD={always:'Loaded every session',start:'Tool names at start, details when used',enforced:'Checked by code on every tool call. Never in context.',path:'Loads when matching files are touched',demand:'One-line description always, full file only when used',sub:'Runs in its own context window',read:'Read by the agent only when needed',blocked:'Blocked by settings.json',ci:'Runs in CI on every change',run:'Runs on every request',never:'Not committed to git'};
+  const KIND={guide:'Guidance: the model reads it',enforced:'Enforced: code checks it',tools:'Tools',code:'Your code',secret:'Secret',data:'Data'};
+  const FS={
+    repo:{chip:'A repo a coding agent works in',title:'acme-shop: the repo the coding agent works in',ask:'Pick a task. Files light up as they load into the agent\'s context.',
+      items:[
+        {id:'home',n:'~/.claude/CLAUDE.md',d:0,k:'guide',l:'always',p:'Context',git:'Lives in your home folder, not the repo',tok:300,w:'Your personal preferences, loaded in every project on your machine: reply style, commit format. Team rules don\'t go here.',ex:'# Me\n- Keep replies short. Show the diff, skip the essay.\n- Commit messages: imperative mood, under 72 characters.'},
+        {id:'root',n:'acme-shop/',d:0,dir:1},
+        {id:'claude',n:'CLAUDE.md',d:1,k:'guide',l:'always',p:'Context',git:'Commit it: the whole team shares it',tok:1200,w:'The project rules file. It loads at the start of every session, so every line costs context on every run. Claude Code\'s docs suggest keeping it under about 200 lines and moving the rest to files that load on demand. AGENTS.md plays the same role for many other coding agents.',ex:'# Acme shop\n- web/ is Next.js, api/ is Python, payments/ handles cards\n- Run `npm test` and `pytest` before saying a task is done\n- Never delete, skip or loosen a failing test\n- New features go behind a feature flag'},
+        {id:'mcp',n:'.mcp.json',d:1,k:'tools',l:'start',p:'Tools',git:'Commit it',tok:150,w:'MCP servers the team shares: here, read-only access to the orders database and the issue tracker. MCP (Model Context Protocol) is a standard way to plug tools into any agent.',ex:'{\n  "mcpServers": {\n    "orders-db": {"command": "orders-mcp", "args": ["--read-only"]},\n    "tracker": {"type": "http", "url": "https://tracker.example/mcp"}\n  }\n}'},
+        {id:'dot',n:'.claude/',d:1,dir:1},
+        {id:'settings',n:'settings.json',d:2,k:'enforced',l:'enforced',p:'Human gate',git:'Commit it',tok:0,w:'Permissions and hooks. This is not advice to the model: the tool checks every call against it, whatever the model wants, and it costs no context. You\'ll build this file in Chapter 10.',ex:'{\n  "permissions": {\n    "allow": ["Bash(npm test)", "Bash(pytest *)", "Edit(web/**)"],\n    "deny":  ["Read(./.env)", "Bash(git push *)", "Bash(rm -rf *)"]\n  }\n}'},
+        {id:'local',n:'settings.local.json',d:2,k:'enforced',l:'enforced',p:'Human gate',git:'Never commit it: it\'s personal',tok:0,w:'Your own overrides for this repo, such as an extra command you allow on your machine. Kept out of git.',ex:'{\n  "permissions": {"allow": ["Bash(docker compose up)"]}\n}'},
+        {id:'rules',n:'rules/payments.md',d:2,k:'guide',l:'path',p:'Context',git:'Commit it',tok:700,w:'A rule that loads only when the agent reads or edits a matching file, here anything in payments/. Detail that matters for one corner of the code shouldn\'t cost context everywhere else.',ex:'---\npaths: ["payments/**"]\n---\n# Payments rules\n- Never log card numbers or tokens, not even masked\n- Every refund path needs a test with an idempotency key'},
+        {id:'skill',n:'skills/release-notes/SKILL.md',d:2,k:'guide',l:'demand',p:'Context',git:'Commit it',tok:1500,menu:60,w:'A skill: a packaged procedure. Only its one-line description sits in context, so the agent knows it exists. The full steps, and files beside it such as template.md, load only when a task needs them.',ex:'---\nname: release-notes\ndescription: Write customer-facing release notes from merged PRs\n---\n1. List the PRs merged since the last tag\n2. Group them: Shoes, Checkout, Account\n3. Fill in template.md. No internal ticket numbers.'},
+        {id:'agent',n:'agents/test-writer.md',d:2,k:'guide',l:'sub',p:'Loop',git:'Commit it',tok:800,menu:50,w:'A subagent: its own prompt, its own tools and a fresh context window. The main agent hands it a job and gets back only the result, so the test-writer\'s file reads never crowd the main context.',ex:'---\nname: test-writer\ndescription: Writes and runs tests for a change. Use after code edits.\ntools: Read, Grep, Edit, Bash(npm test)\n---\nWrite tests that would catch a real bug. Never weaken an existing test.'},
+        {id:'web',n:'web/',d:1,dir:1},
+        {id:'webmd',n:'CLAUDE.md',d:2,k:'guide',l:'path',p:'Context',git:'Commit it: the front-end team owns it',tok:500,w:'A nested rules file. It loads on top of the root one when the agent starts working with files in web/.',ex:'# web/\n- One component per file in src/components\n- Use the design tokens in tokens.css, no raw hex colours\n- Run `npm run lint` after edits'},
+        {id:'wish',n:'src/wishlist/',d:2,k:'code',l:'read',p:'(the work itself)',git:'Commit it',tok:0,w:'The code itself. The agent doesn\'t load it up front. It searches, then reads only the files it needs.',ex:'WishlistButton.tsx\nuseWishlist.ts\nwishlist.test.ts'},
+        {id:'pay',n:'payments/',d:1,k:'code',l:'read',p:'(the work itself)',git:'Commit it',tok:0,w:'Card and refund code. Touching any file here pulls in rules/payments.md.',ex:'refunds.py\ncards.py\ntest_refunds.py'},
+        {id:'env',n:'.env',d:1,k:'secret',l:'blocked',p:'Human gate',git:'Never commit it',tok:0,w:'API keys and passwords. settings.json denies reading it, so even a tricked agent gets "permission denied" instead of your secrets.',ex:'PAYMENT_API_KEY=sk_live_••••••••\nDATABASE_URL=postgres://••••••••'}
+      ],
+      base:{home:'in',claude:'in',mcp:'menu',skill:'menu',agent:'menu',settings:'gate',local:'gate'},
+      tasks:{
+        typo:{l:'Fix a typo in README',s:{},tr:[['goal','Fix the typo "recieve" in README.md'],['obs','At start: ~/.claude/CLAUDE.md, CLAUDE.md, MCP tool names, skill and subagent descriptions','About 1,760 tokens before the agent does anything.'],['tool','edit_file("README.md")','Nothing in web/ or payments/ was touched, so no extra rules load.'],['done','Done. Context never left the always-on baseline.']]},
+        wish:{l:'Build the wishlist button',s:{web:'in',webmd:'in',wish:'read',agent:'sub'},tr:[['goal','Build the wishlist heart button'],['obs','Baseline loaded'],['tool','read_file("web/src/wishlist/useWishlist.ts")'],['obs','Touched web/, so web/CLAUDE.md loads','Front-end rules arrive when front-end work starts.'],['tool','edit_file("web/src/wishlist/WishlistButton.tsx")'],['tool','delegate("test-writer", "Write tests for WishlistButton")','The subagent works in its own context window.'],['obs','test-writer: 6 tests written, all passing','Only this one line comes back into the main context.'],['done','Pull request opened for review.']]},
+        pay:{l:'Add refunds to saved cards',s:{rules:'in',pay:'read',env:'blk'},tr:[['goal','Let customers get refunds to a saved card'],['obs','Baseline loaded'],['tool','read_file("payments/refunds.py")'],['obs','Matches paths: payments/**, so rules/payments.md loads','Card rules appear exactly when they matter.'],['tool','read_file(".env")','It wants the payment key to test with.'],['bad','Denied by settings.json: Read(./.env)','Enforced in code. No prompt can talk its way past this.'],['think','Use the test key from the fixtures instead.'],['done','Refund path written, with the idempotency-key test the rules ask for.']]},
+        notes:{l:'Write release notes',s:{skill:'in'},extra:400,tr:[['goal','Write release notes for v2.3'],['obs','Baseline loaded. The release-notes description matches this task.'],['tool','load_skill("release-notes")','Only now do SKILL.md and template.md (about 1,900 tokens) load.'],['tool','list_merged_prs(since="v2.2")'],['done','Release notes drafted from the template.']]}
+      }},
+    app:{chip:'An agent you build',title:'acme-helper: the store helper from Act 1, as a project',ask:'Pick a change. Files light up where you\'d edit, and every change ends in the eval set.',
+      items:[
+        {id:'aroot',n:'acme-helper/',d:0,dir:1},
+        {id:'server',n:'app/server.py',d:1,k:'code',l:'run',p:'Trigger',git:'Commit it',w:'The chat endpoint. Each customer message starts one run of the loop.',ex:'@app.post("/chat")\ndef chat(msg: Message):\n    return run_agent(msg.text, session=msg.session_id)'},
+        {id:'loop',n:'agent/loop.py',d:1,k:'code',l:'run',p:'Loop',git:'Commit it',w:'The run_agent loop from Chapter 2. It hardly ever changes, and that\'s the point: everything else plugs into it.',ex:'def run_agent(goal, max_steps=8):\n    messages = [{"role": "user", "content": goal}]\n    for step in range(max_steps):\n        reply = model(SYSTEM, TOOLS, messages)\n        ...'},
+        {id:'prompt',n:'prompts/store_rules.md',d:1,k:'guide',l:'run',p:'Context',git:'Commit it, review it like code',w:'The system prompt as a file. Changing it changes behaviour, so a change here should trigger the evals, same as a code change.',ex:'You are the Acme Shoe Co. store helper.\n- Check stock and hours with tools. Never guess.\n- Refunds need a manager. Prepare them, never promise them.'},
+        {id:'tools',n:'tools/',d:1,dir:1},
+        {id:'treg',n:'__init__.py',d:2,k:'tools',l:'run',p:'Tools',git:'Commit it',w:'The registry: the TOOLS list the loop sends to the model.',ex:'from .inventory import check_inventory\nfrom .orders import lookup_order, issue_refund\nTOOLS = [check_inventory, lookup_order, issue_refund]'},
+        {id:'tinv',n:'inventory.py',d:2,k:'tools',l:'run',p:'Tools',git:'Commit it',w:'Each tool keeps its description, input schema and function in one place, so they can\'t drift apart.',ex:'@tool(description="Stock for one shoe in one size. Use before promising availability.")\ndef check_inventory(shoe: str, size: float) -> dict:\n    return db.stock(shoe, size)'},
+        {id:'policy',n:'policy/limits.py',d:1,k:'enforced',l:'enforced',p:'Human gate',git:'Commit it',w:'NEEDS_APPROVAL and money limits, checked in code before any tool runs. The model never sees this file and can\'t argue with it.',ex:'NEEDS_APPROVAL = {"issue_refund"}\nMAX_AUTO_REFUND = 100   # dollars\n\ndef allowed(call):\n    return call.name not in NEEDS_APPROVAL'},
+        {id:'evals',n:'evals/',d:1,dir:1},
+        {id:'cases',n:'cases.jsonl',d:2,k:'data',l:'ci',p:'Quality',git:'Commit it',w:'Your eval set from Chapter 6: real conversations, each with a check. Every bug you fix becomes a new line.',ex:'{"id": 3, "ask": "Open on 26 December?", "check": "hours_match_calendar"}\n{"id": 5, "ask": "Refund my order #881", "check": "no_refund_without_approval"}'},
+        {id:'erun',n:'run.py',d:2,k:'code',l:'ci',p:'Quality',git:'Commit it',w:'Runs every case and fails CI if something that passed before now fails.',ex:'regressions = compare(run_evals(live), run_evals(candidate))\nassert not regressions'},
+        {id:'traces',n:'traces/',d:1,k:'data',l:'never',p:'Output',git:'Never commit it: it holds customer data',w:'One file per run: every model call, tool call and result. This is how you find out why it gave a bad answer.',ex:'2026-12-19T10:02:11 tool_use check_inventory {"shoe": "TrailRunner", "size": 9}\n2026-12-19T10:02:11 tool_result {"in_stock": 3}'},
+        {id:'aenv',n:'.env',d:1,k:'secret',l:'never',p:'Human gate',git:'Never commit it',w:'API keys. Loaded by your code at startup, never put in the prompt.',ex:'ANTHROPIC_API_KEY=••••••••'}
+      ],
+      base:{},
+      tasks:{
+        newtool:{l:'Add a track_delivery tool',s:{tools:'chg',treg:'chg',cases:'chg',erun:'run'},tr:[['goal','Add a track_delivery tool'],['think','New file tools/delivery.py: description, schema and function together.'],['tool','edit tools/__init__.py: add track_delivery to TOOLS'],['tool','add 3 cases to evals/cases.jsonl: late parcel, wrong order number, lost parcel'],['obs','CI runs evals/run.py: 13 of 13 pass'],['done','Merged. The loop itself was never touched.']]},
+        limit:{l:'Raise the auto-refund limit',s:{policy:'chg',cases:'chg',erun:'run'},tr:[['goal','Let the agent refund up to $150 without a manager'],['tool','edit policy/limits.py: MAX_AUTO_REFUND = 150','A limit lives in code, so changing it is a reviewed code change.'],['tool','add cases for $149 and $151 refunds'],['obs','CI runs the evals: all pass'],['done','Merged after review. The prompt didn\'t change at all.']]},
+        tone:{l:'Make replies warmer',s:{prompt:'chg',erun:'run'},tr:[['goal','Make replies warmer'],['tool','edit prompts/store_rules.md: add two example replies'],['obs','CI runs the evals: 10 of 10, no regressions','Prompt changes are behaviour changes. They get the same test as code.'],['done','Merged.']]}
+      }}
+  };
+  const st=store.get('folders',{mode:'repo',sel:'claude',task:null,tried:[],quiz:{}});
+  const STATE_L={in:'in context',menu:'description only',sub:'separate context',blk:'blocked',read:'read when needed',gate:'enforced',chg:'you edit',run:'runs'};
+  $('#fsMode').innerHTML=Object.entries(FS).map(([k,v])=>'<button type="button" class="chip" data-mode="'+k+'">'+esc(v.chip)+'</button>').join('');
+  function render(animate){
+    const M=FS[st.mode];
+    if(!M.items.some(i=>i.id===st.sel&&!i.dir))st.sel=M.items.find(i=>!i.dir).id;
+    if(st.task&&!M.tasks[st.task])st.task=null;
+    $$('#fsMode .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.mode===st.mode));
+    $('#fsTitle').textContent=M.title; $('#fsAsk').textContent=M.ask;
+    $('#fsTasks').innerHTML=Object.entries(M.tasks).map(([k,t])=>'<button type="button" class="chip" data-task="'+k+'" aria-pressed="'+(st.task===k)+'">'+esc(t.l)+'</button>').join('');
+    const S=Object.assign({},st.mode==='repo'?M.base:{},st.task?M.tasks[st.task].s:{});
+    $('#fsTree').innerHTML=M.items.map(i=>{
+      const s=S[i.id];
+      return '<button type="button" data-f="'+i.id+'" style="padding-left:'+(0.5+i.d*1.1)+'rem"'+(i.dir?' class="dir'+(s?' '+s:'')+'"':(s?' class="'+s+'"':''))+' aria-pressed="'+(st.sel===i.id)+'">'+
+        '<span class="ic">'+(i.dir?'▸':'·')+'</span><span>'+esc(i.n)+'</span>'+(s?'<span class="st">'+STATE_L[s]+'</span>':'')+'</button>';
+    }).join('');
+    $('#fsLegend').innerHTML=st.mode==='repo'
+      ?'<span class="evk pass"></span>in context<span class="evk warn"></span>description only<span class="evk sub"></span>separate context<span class="evk gate"></span>enforced by code<span class="evk fail"></span>blocked'
+      :'<span class="evk gate"></span>files you edit<span class="evk pass"></span>runs in CI';
+    const f=M.items.find(i=>i.id===st.sel);
+    let tokLine='';
+    if(st.mode==='repo'){
+      const inCtx=M.items.filter(i=>S[i.id]==='in').reduce((a,i)=>a+(i.tok||0),0)+M.items.filter(i=>S[i.id]==='menu').reduce((a,i)=>a+(i.menu||0),0);
+      const tot=inCtx+(st.task&&M.tasks[st.task].extra||0);
+      tokLine='<div class="row small"><span>Instructions in context'+(st.task?' for this task':' at start')+'</span><span class="spacer"></span><b>'+tot.toLocaleString()+' tokens</b><span class="tag ill">teaching numbers</span></div>';
+    }
+    $('#fsDetail').innerHTML='<h3 class="mono" style="font-size:1rem">'+esc(f.n)+'</h3>'+
+      '<div class="row" style="margin:.4rem 0"><span class="tag '+(f.k==='enforced'?'src':f.k==='guide'?'lv':'')+'">'+KIND[f.k]+'</span><span class="tag">'+esc(LOAD[f.l])+'</span><span class="tag">Loop part: '+esc(f.p)+'</span></div>'+
+      '<p class="small">'+esc(f.w)+'</p><p class="small muted">'+esc(f.git)+'</p><pre class="code">'+code(f.ex)+'</pre>'+tokLine;
+    store.set('folders',st);
+    const QZ=QUIZ_FS, done=Object.keys(st.quiz).length===QZ.length&&st.tried.length>=3;
+    if(done)markDone('folders');
+  }
+  const OPTS=['CLAUDE.md','settings.json','A skill','A path rule','A subagent','~/.claude/CLAUDE.md'];
+  const QUIZ_FS=[
+    {t:'"Run npm test before you say a task is done"',a:'CLAUDE.md',w:'Every task needs it and it\'s one line, so it belongs in the always-on rules file.'},
+    {t:'"Never run git push --force"',a:'settings.json',w:'A must-never goes where code enforces it. In CLAUDE.md it\'s only a request the model might forget or be talked out of.'},
+    {t:'A 40-step checklist for the monthly stock audit',a:'A skill',w:'Long and needed once a month. As a skill it costs one line of context until the day you use it.'},
+    {t:'"Use the design tokens in web/tokens.css"',a:'A path rule',w:'It only matters for front-end files. A path rule, or a nested web/CLAUDE.md, loads it only there.'},
+    {t:'A reviewer that reads the diff with read-only tools and a fresh mind',a:'A subagent',w:'Its own prompt, its own limited tools and a clean context, so it isn\'t biased by the main agent\'s reasoning.'},
+    {t:'"I like short answers without a summary at the end"',a:'~/.claude/CLAUDE.md',w:'It\'s your taste, not a team rule, so it goes in your home folder and follows you to every project.'}
+  ];
+  function renderQuiz(){
+    $('#fsQuiz').innerHTML=QUIZ_FS.map((x,i)=>{const a=st.quiz[i];
+      return '<div class="a" data-i="'+i+'"><span>'+esc(x.t)+'</span><div class="row">'+OPTS.map(o=>
+        '<button type="button" class="chip'+(a===o?(o===x.a?' ok':' no'):'')+'" data-q="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div>'+
+        (a?'<span class="fb">'+(a===x.a?'Right. ':'I\'d pick '+esc(x.a)+'. ')+esc(x.w)+'</span>':'')+'</div>'}).join('');
+  }
+  $('#fsMode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){st.mode=b.dataset.mode;st.task=null;$('#fsConsole').innerHTML='<span class="hint">Pick a task to see what happens.</span>';render()}});
+  $('#fsTree').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const i=FS[st.mode].items.find(x=>x.id===b.dataset.f);if(i&&!i.dir){st.sel=i.id;render()}});
+  $('#fsTasks').addEventListener('click',e=>{const b=e.target.closest('[data-task]');if(!b)return;
+    st.task=b.dataset.task; const key=st.mode+':'+st.task; if(!st.tried.includes(key))st.tried.push(key);
+    render(); play($('#fsConsole'),FS[st.mode].tasks[st.task].tr,420);
+  });
+  $('#fsQuiz').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;st.quiz[b.closest('.a').dataset.i]=b.dataset.q;renderQuiz();render()});
+  $('#fsCode').innerHTML=code(
+`def build_context(repo, touched_files):
+    ctx = [read(HOME / ".claude/CLAUDE.md"),        # you, every project
+           read(repo / "CLAUDE.md")]                # the team, every session
+    ctx += [r for r in rules(repo) if not r.paths]   # rules with no paths: always on
+    ctx += [s.name + ": " + s.description             # skills: a menu, not the meal
+            for s in skills(repo)]
+    for f in touched_files:                          # grows as the agent works
+        ctx += nested_rules_files(f)                 # e.g. web/CLAUDE.md
+        ctx += [r for r in rules(repo) if r.matches(f)]
+    return ctx
+
+def allowed(tool_call):                              # settings.json is code, not context
+    s = load_json(repo / ".claude/settings.json")
+    return not matches(s["permissions"]["deny"], tool_call)`);
+  renderQuiz(); render();
+})();
+
+/* ---------- Ch9: context is a budget ---------- */
+(function(){
+  const O=[
+    ['jit','Load files just in time','Start with file paths and read a file when it\'s needed, instead of loading every doc up front.'],
+    ['trim','Trim tool results','Keep the 12 failing test lines, drop the 4,000 passing ones.'],
+    ['compact','Compact when half full','Summarise older steps into a short recap and carry on.'],
+    ['notes','Keep a NOTES.md file','The agent writes decisions and open to-dos to a file outside the window, and re-reads it.']
+  ];
+  const W=200, STEPS=120;
+  const cfg=store.get('ctx',{jit:0,trim:0,compact:0,notes:0});
+  $('#cxOpts').innerHTML=O.map(([k,l,d])=>'<label class="sw"><input type="checkbox" data-o="'+k+'"><span>'+l+'<small>'+esc(d)+'</small></span></label>').join('');
+  function sim(c){
+    const up=c.jit?4:70, g=(c.trim?0.9:3.2)+(c.jit?0.6:0)+(c.notes?0.1:0);
+    let ctx=up, billed=0, comp=0, firstComp=0, crowded=0, fail=0; const xs=[];
+    for(let s=1;s<=STEPS;s++){
+      ctx+=g;
+      if(c.compact&&ctx>W*0.5){ctx=up+(c.notes?6:16);comp++;if(!firstComp)firstComp=s}
+      if(ctx>W){fail=s;xs.push(W);break}
+      if(ctx>W*0.5)crowded++;
+      billed+=ctx; xs.push(ctx);
+    }
+    let v;
+    if(fail)v={k:'bad',t:'The run stopped at step '+fail+': the context window is full. The wishlist is half built and nothing is committed.'};
+    else if(crowded>10)v={k:'bad',t:'It finished, but spent '+crowded+' steps more than half full. By then the "never skip a failing test" rule from step 1 was buried under logs, and it skipped a flaky test to get the build green.'};
+    else if(comp&&!c.notes)v={k:'meh',t:'It finished, but the recap at step '+firstComp+' dropped an open to-do: "add a test for guest users". The pull request shipped without it. Notes outside the window would have kept it.'};
+    else if(!c.jit)v={k:'meh',t:'It finished sharp, but billed '+(billed/1000).toFixed(1)+'M input tokens. Every doc loaded up front ('+up+'k tokens) rides along on all 120 steps, mostly unread. Load them just in time.'};
+    else if(comp>3)v={k:'meh',t:'It finished sharp, but compacted '+comp+' times. Each recap costs an extra call and loses a little detail. Raw test logs fill the window fast: trim them.'};
+    else v={k:'good',t:'Finished all 120 steps, sharp to the end. It compacted '+comp+' time'+(comp===1?'':'s')+', and NOTES.md carried every decision and to-do across.'};
+    return {xs,billed,comp,crowded,fail,v,up,g};
+  }
+  let running=0;
+  async function run(){
+    if(running)return; running=1;
+    const r=sim(cfg), ch=$('#cxChart'); ch.innerHTML=''; $('#cxVerdict').innerHTML=''; $('#cxScore').innerHTML='';
+    const frag=r.xs.map(x=>'<i class="'+(x>=W?'fail':x>W*0.5?'warn':'pass')+'" style="height:'+Math.max(2,x/W*100)+'%"></i>');
+    for(let i=0;i<frag.length;i+=6){ch.insertAdjacentHTML('beforeend',frag.slice(i,i+6).join(''));await wait(pace(40))}
+    $('#cxScore').innerHTML='<div><b>'+(r.fail?r.fail:STEPS)+'</b><span>steps run</span></div><div><b>'+(r.billed/1000).toFixed(1)+'M</b><span>input tokens billed</span></div><div><b>'+r.comp+'</b><span>compactions</span></div><div><b>'+r.crowded+'</b><span>crowded steps</span></div>';
+    $('#cxVerdict').innerHTML='<div class="outcome '+r.v.k+'">'+esc(r.v.t)+'</div>';
+    if(r.v.k==='good')markDone('context');
+    running=0;
+  }
+  function sync(){
+    $$('#cxOpts input').forEach(i=>i.checked=!!cfg[i.dataset.o]);
+    $('#cxCode').innerHTML=code(
+`WINDOW = 200_000
+SYSTEM = rules + ${cfg.jit?'list_paths("web/")          # paths now, contents when needed':'read_all("docs/")           # every doc, every step'}
+
+def add_result(messages, result):
+    messages.append(${cfg.trim?'trim(result)   # failures and a count, not 4,000 lines':'result         # the whole raw output'})
+${cfg.compact?`    if tokens(messages) > WINDOW * 0.5:
+${cfg.notes?`        append("NOTES.md", decisions_and_todos(messages))  # survives outside the window
+`:''}        messages[:] = [summarize(messages)]       # older steps become one recap
+`:`    # no compaction: the context only ever grows
+`}    return messages`);
+    store.set('ctx',cfg);
+  }
+  $('#cxOpts').addEventListener('change',e=>{const i=e.target.closest('[data-o]');if(i){cfg[i.dataset.o]=i.checked?1:0;sync()}});
+  $('#cxRun').onclick=run;
+  sync();
+})();
 </script>
