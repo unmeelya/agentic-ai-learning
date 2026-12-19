@@ -301,8 +301,8 @@ def run_tool(name, args):
   const PATH=[
     ['Week 1','Make one plain API call, then write the 17-line loop from Chapter 2 with fake tools.'],
     ['Week 2','Add real tools (your own API or an MCP server). Write descriptions and error messages like Chapter 3.'],
-    ['Week 3','Build a 20-case test set and run it after every prompt or tool change.'],
-    ['Week 4','Use a coding agent on a real repo, with a CLAUDE.md or AGENTS.md and the permissions from Chapter 7.'],
+    ['Week 3','Build a 20-case eval set like Chapter 6 and run it after every prompt or tool change.'],
+    ['Week 4','Use a coding agent on a real repo, with a short CLAUDE.md or AGENTS.md (Chapter 8) and the permissions from Chapter 10.'],
     ['Week 5','Rebuild your agent with a framework such as the Claude Agent SDK and compare it with your own loop.'],
     ['Week 6','Run one agent in shadow mode on a real process at work, and measure it against a baseline.']
   ];

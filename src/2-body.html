@@ -23,8 +23,8 @@
   <div class="story">Every chapter has something to <b>do</b>: step through a run, change a setting and watch what breaks, make the call a human would make. Under each one, open <b>How it's built</b> to see the code that makes it work.</div>
   <p class="small muted">Acme Shoe Co., its store, products, customers and orders are made up for teaching. Real companies are named only where a sourced figure links to its source.</p>
   <div class="map">
-    <div class="mapcard a1"><span class="n">Act 1 · Build</span><h3>Your first agent</h3><p class="small muted">A customer asks a question the shop can't answer with a plain chatbot.</p><ul><li>Chatbot vs agent</li><li>The loop, line by line</li><li>Tools and how the model reads them</li><li>Agent lab: break it on purpose</li><li>How much freedom to give it</li></ul></div>
-    <div class="mapcard a2"><span class="n">Act 2 · Ship</span><h3>Agents on the dev team</h3><p class="small muted">Acme Shoe Co. wants a wishlist. The same loop gets coding tools.</p><ul><li>Same loop, new tools</li><li>Permissions you'd sign off on</li><li>Requirements to operations, with your calls</li><li>Does it actually help? Measure it</li></ul></div>
+    <div class="mapcard a1"><span class="n">Act 1 · Build</span><h3>Your first agent</h3><p class="small muted">A customer asks a question the shop can't answer with a plain chatbot.</p><ul><li>Chatbot vs agent</li><li>The loop, line by line</li><li>Tools and how the model reads them</li><li>Agent lab: break it on purpose</li><li>How much freedom to give it</li><li>Test it before you change it</li></ul></div>
+    <div class="mapcard a2"><span class="n">Act 2 · Ship</span><h3>Agents on the dev team</h3><p class="small muted">Acme Shoe Co. wants a wishlist. The same loop gets coding tools.</p><ul><li>Same loop, new tools</li><li>Folders the agent reads</li><li>Context is a budget</li><li>Permissions you'd sign off on</li><li>Requirements to operations, with your calls</li><li>Does it actually help? Measure it</li></ul></div>
     <div class="mapcard a3"><span class="n">Act 3 · Protect</span><h3>Black Friday fraud</h3><p class="small muted">Traffic spikes, and so do stolen cards. A team of agents helps.</p><ul><li>Models score, agents investigate</li><li>Tune the thresholds</li><li>You're the analyst</li><li>Prompt injection lab</li><li>Rolling it out safely</li></ul></div>
   </div>
   <div class="grid2">
@@ -143,6 +143,29 @@
   </div>
 </section>
 
+<section class="ch" data-id="evals" data-act="1" data-title="Test it before you change it" data-task="Reach 10 of 10 with no regressions">
+  <span class="eyebrow a1">Act 1 · Chapter 6</span>
+  <h2>Test it before you change it</h2>
+  <div class="story">The store helper is live. Your manager has four ideas to make it better, and wants them all shipped by Friday. An agent's behaviour shifts with every prompt, tool or model change, so before anything ships, it has to pass the <b>eval set</b>: ten real customer conversations with a check for each.</div>
+  <div class="grid2 wl">
+    <div class="panel">
+      <h3>The eval set <span class="tag" id="evScore"></span></h3>
+      <div class="evgrid" id="evGrid"></div>
+      <div class="row small muted"><span class="evk pass"></span>passes<span class="evk fail"></span>fails<span class="evk reg"></span>regression: passed before, fails now<span class="evk fix"></span>newly fixed</div>
+    </div>
+    <div class="panel">
+      <h3>Proposed changes</h3>
+      <div class="checks" id="evChanges"></div>
+      <div id="evResult"></div>
+    </div>
+  </div>
+  <div class="callout" id="evLesson" hidden><span class="k">What just happened</span>Two of the four ideas sounded like improvements and quietly broke something that used to work. Without the eval set, you'd have found out from an angry customer. Anthropic's advice is to start with a small set of tasks taken from real failures, and grow it every time you find a new bug. <span class="tag src">Sourced</span></div>
+  <details class="how"><summary>How it's built: an eval set is a file and a loop</summary><div>
+    <pre class="code" id="evCode"></pre>
+    <p class="small">Three kinds of grader, cheapest first. A <b>code check</b> reads the trace, for example "was <code>issue_refund</code> called without approval?". A <b>tool check</b> confirms the right tool ran with the right inputs. An <b>LLM judge</b> scores things code can't, like tone, against a written rubric, and you spot-check it against your own judgement. Models don't answer the same way every time, so real eval runs repeat each case a few times and report the pass rate.</p>
+  </div></details>
+</section>
+
 <section class="ch" data-id="check1" data-act="1" data-title="Checkpoint: Act 1" data-task="Answer all 4">
   <span class="eyebrow a1">Act 1 · Checkpoint</span>
   <h2>Before the dev team calls</h2>
@@ -153,7 +176,7 @@
 
 <!-- ======================= ACT 2 ======================= -->
 <section class="ch" data-id="turn" data-act="2" data-title="Same loop, new tools" data-task="Morph the agent into all three">
-  <span class="eyebrow a2">Act 2 · Chapter 6</span>
+  <span class="eyebrow a2">Act 2 · Chapter 7</span>
   <h2>Same loop, new tools</h2>
   <p class="lede">Every agent in this journey has the same six parts. What changes between a shop assistant and a coding agent is what goes in each box. Switch between them and watch which parts change.</p>
   <div class="row" id="morphChips"></div>
@@ -164,8 +187,61 @@
   </div></details>
 </section>
 
+<section class="ch" data-id="folders" data-act="2" data-title="Folders the agent reads" data-task="Try 3 tasks and place all 6 rules">
+  <span class="eyebrow a2">Act 2 · Chapter 8</span>
+  <h2>Folders the agent reads</h2>
+  <div class="story">Before the agent touches the wishlist code, the tech lead asks two questions: <b>"Where does it find our rules? And how do we stop it reading what it shouldn't?"</b> The answer is a handful of files and folders. Some are guidance the model reads. Others are enforced by code.</div>
+  <div class="row" id="fsMode"></div>
+  <div class="grid2">
+    <div class="panel">
+      <h3 id="fsTitle"></h3>
+      <p class="small muted" id="fsAsk"></p>
+      <div class="row" id="fsTasks"></div>
+      <div class="tree" id="fsTree"></div>
+      <div class="row small muted" id="fsLegend"></div>
+    </div>
+    <div class="panel">
+      <div id="fsDetail"></div>
+      <div class="console" id="fsConsole"><span class="hint">Pick a task to see what happens.</span></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Where would you put it?</h3>
+    <p class="small muted">The rule of thumb: <b>always-on files stay short, detail loads on demand, and anything that must never happen goes in settings, not in prose.</b> A rule the model reads is one it can forget or be talked out of.</p>
+    <div class="assign" id="fsQuiz"></div>
+  </div>
+  <details class="how"><summary>How it's built: how a coding agent assembles its context</summary><div>
+    <pre class="code" id="fsCode"></pre>
+    <p class="small">The file names are Claude Code's. Other tools use the same idea with different names: <code>AGENTS.md</code> is an open format many coding agents read, and Claude Code can read it too. Check your tool's docs for the exact paths.</p>
+  </div></details>
+</section>
+
+<section class="ch" data-id="context" data-act="2" data-title="Context is a budget" data-task="Finish the 120-step run, sharp to the end">
+  <span class="eyebrow a2">Act 2 · Chapter 9</span>
+  <h2>Context is a budget</h2>
+  <p class="lede">Every step of the loop sends the <b>whole</b> context back to the model: the rules, the files it read, every tool result so far. A long coding run on the wishlist takes 120 steps. Choose how the agent manages its context, then run it.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Context strategy</h3>
+      <div class="checks" id="cxOpts"></div>
+      <button class="btn primary" id="cxRun" type="button">Run 120 steps</button>
+    </div>
+    <div class="panel">
+      <h3>The context window, step by step <span class="tag ill">teaching numbers</span></h3>
+      <div class="cxchart" id="cxChart" aria-label="Context size at each step"></div>
+      <div class="row small muted"><span class="evk pass"></span>sharp (under 50%)<span class="evk warn"></span>crowded: early details get lost<span class="evk fail"></span>full</div>
+      <div class="score" id="cxScore"></div>
+      <div id="cxVerdict"></div>
+    </div>
+  </div>
+  <details class="how"><summary>How it's built: trimming, compaction and a notes file</summary><div>
+    <pre class="code" id="cxCode"></pre>
+    <p class="small">Anthropic describes context as "a finite resource with diminishing marginal returns": as it grows, the model gets worse at recalling what's in it. The fixes you just tried are the ones it recommends: load information just in time, keep tool results lean, compact long histories, and let the agent keep structured notes outside the window. <span class="tag src">Sourced</span></p>
+  </div></details>
+</section>
+
 <section class="ch" data-id="perms" data-act="2" data-title="Permissions you'd sign off on" data-task="Find a safe, capable set">
-  <span class="eyebrow a2">Act 2 · Chapter 7</span>
+  <span class="eyebrow a2">Act 2 · Chapter 10</span>
   <h2>Permissions you'd sign off on</h2>
   <div class="story">The tech lead says: <b>"Fine, but I'm not giving a bot the keys to production."</b> Choose what the coding agent may do. It needs enough to build and test the wishlist, and nothing that could hurt you if it's wrong or gets tricked.</div>
   <div class="grid2">
@@ -183,7 +259,7 @@
 </section>
 
 <section class="ch" data-id="pipeline" data-act="2" data-title="Wishlist: idea to production" data-task="Make the call at all 7 stages">
-  <span class="eyebrow a2">Act 2 · Chapter 8</span>
+  <span class="eyebrow a2">Act 2 · Chapter 11</span>
   <h2>The wishlist, from idea to production</h2>
   <p class="lede">Follow one feature through seven stages. At each one, step through the agent's run, then <b>you</b> make the human call at the gate. Your choices carry forward: a bad call early comes back to bite later.</p>
   <div class="track" id="track"></div>
@@ -200,7 +276,7 @@
 </section>
 
 <section class="ch" data-id="measure" data-act="2" data-title="Does it actually help?" data-task="Make your guess">
-  <span class="eyebrow a2">Act 2 · Chapter 9</span>
+  <span class="eyebrow a2">Act 2 · Chapter 12</span>
   <h2>Does it actually help?</h2>
   <div class="story">The wishlist shipped. The CFO asks: <b>"So, did the agents make us faster?"</b> Before you answer, make a guess about a real experiment.</div>
   <div class="panel">
@@ -233,7 +309,7 @@
 
 <!-- ======================= ACT 3 ======================= -->
 <section class="ch" data-id="arch" data-act="3" data-title="Models score, agents investigate" data-task="Compare both designs">
-  <span class="eyebrow a3">Act 3 · Chapter 10</span>
+  <span class="eyebrow a3">Act 3 · Chapter 13</span>
   <h2>Models score, agents investigate</h2>
   <p class="lede">Your first idea might be "run the agent on every order." Try it, then try the design fraud teams actually use, and compare what each costs at checkout.</p>
   <div class="panel">
@@ -252,7 +328,7 @@
 </section>
 
 <section class="ch" data-id="thresh" data-act="3" data-title="Tune the thresholds" data-task="No automatic mistakes, 22 or fewer for the agent">
-  <span class="eyebrow a3">Act 3 · Chapter 11</span>
+  <span class="eyebrow a3">Act 3 · Chapter 14</span>
   <h2>Tune the two cut-offs</h2>
   <p class="lede">Below one score, orders are approved instantly. Above another, they're declined. Everything between goes to the agent. Move the lines over 40 orders and find a balance: no fraud approved, no good customer declined, and not too much work for the agent. <span class="tag ill">Illustrative</span></p>
   <div class="panel">
@@ -268,7 +344,7 @@
 </section>
 
 <section class="ch" data-id="analyst" data-act="3" data-title="You're the analyst" data-task="Finish 3 cases">
-  <span class="eyebrow a3">Act 3 · Chapter 12</span>
+  <span class="eyebrow a3">Act 3 · Chapter 15</span>
   <h2>You're the analyst</h2>
   <p class="lede">Pick an order from the Black Friday queue and step it through the agents. When a case reaches the human gate, it's your call. <span class="tag ill">Illustrative orders</span></p>
   <div class="row" id="caseChips"></div>
@@ -290,7 +366,7 @@
 </section>
 
 <section class="ch" data-id="inject" data-act="3" data-title="Prompt injection lab" data-task="Stop the attack with both defences">
-  <span class="eyebrow a3">Act 3 · Chapter 13</span>
+  <span class="eyebrow a3">Act 3 · Chapter 16</span>
   <h2>Prompt injection lab</h2>
   <div class="story">A refund claim arrives for $310. The customer's note was written by the fraudster, and the agent reads it. <b>Can text alone talk your agent into moving money?</b></div>
   <div class="grid2">
@@ -313,7 +389,7 @@
 </section>
 
 <section class="ch" data-id="rollout" data-act="3" data-title="Roll it out safely" data-task="Tick at least 6 guardrails">
-  <span class="eyebrow a3">Act 3 · Chapter 14</span>
+  <span class="eyebrow a3">Act 3 · Chapter 17</span>
   <h2>Roll it out safely</h2>
   <p class="lede">Nobody switches an agent straight to autonomy. Step through the three phases, then tick off the guardrails you'd want before your own agent goes live.</p>
   <div class="panel">
@@ -347,9 +423,13 @@
   </div>
   <div class="panel">
     <h3>Sources</h3>
-    <p class="small muted">Pages read on 3 December 2026. Vendor results are what each vendor reports about itself.</p>
+    <p class="small muted">Pages read on 3 December 2026, and on 19 December 2026 for the evals, context and folder chapters. Vendor results are what each vendor reports about itself.</p>
     <ol class="small" style="margin:0;padding-left:1.2rem;display:grid;gap:.3rem">
       <li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Anthropic: Building effective agents</a></li>
+      <li><a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" rel="noopener">Anthropic: Demystifying evals for AI agents</a></li>
+      <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic: Effective context engineering for AI agents</a></li>
+      <li><a href="https://code.claude.com/docs/en/claude-directory" target="_blank" rel="noopener">Claude Code docs: Explore the .claude directory</a></li>
+      <li><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Claude Code docs: CLAUDE.md, AGENTS.md and rules</a></li>
       <li><a href="https://code.claude.com/docs/en/agent-sdk" target="_blank" rel="noopener">Claude Agent SDK documentation</a></li>
       <li><a href="https://blog.jetbrains.com/research/2026/08/ai-coding-agent-adoption-2026/" target="_blank" rel="noopener">JetBrains Research: AI coding agent adoption 2026</a></li>
       <li><a href="https://blog.jetbrains.com/research/2026/08/how-much-code-do-developers-really-let-agents-write/" target="_blank" rel="noopener">JetBrains Research: How much code do developers let agents write?</a></li>
