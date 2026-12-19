@@ -320,14 +320,15 @@ dl.kv dd{margin:0}
 <main id="main">
 
 <!-- ======================= INTRO ======================= -->
-<section class="ch" data-id="intro" data-act="0" data-title="Welcome to Stride" data-task="Read the story">
+<section class="ch" data-id="intro" data-act="0" data-title="Welcome to Acme Shoe Co" data-task="Read the story">
   <span class="eyebrow">Prologue</span>
   <h1>One shop, one agent, three jobs</h1>
-  <p class="lede">You've just joined <b>Stride</b>, an online shoe shop with one small store on Elm St, as their first AI engineer. Over this journey you'll build an AI agent, then watch the very same loop grow up: first answering customers, then helping the dev team ship a feature, then guarding the shop against fraud on Black Friday.</p>
+  <p class="lede">You've just joined <b>Acme Shoe Co.</b>, an online shoe shop with one small store on Elm St, as their first AI engineer. Over this journey you'll build an AI agent, then watch the very same loop grow up: first answering customers, then helping the dev team ship a feature, then guarding the shop against fraud on Black Friday.</p>
   <div class="story">Every chapter has something to <b>do</b>: step through a run, change a setting and watch what breaks, make the call a human would make. Under each one, open <b>How it's built</b> to see the code that makes it work.</div>
+  <p class="small muted">Acme Shoe Co., its store, products, customers and orders are made up for teaching. Real companies are named only where a sourced figure links to its source.</p>
   <div class="map">
     <div class="mapcard a1"><span class="n">Act 1 · Build</span><h3>Your first agent</h3><p class="small muted">A customer asks a question the shop can't answer with a plain chatbot.</p><ul><li>Chatbot vs agent</li><li>The loop, line by line</li><li>Tools and how the model reads them</li><li>Agent lab: break it on purpose</li><li>How much freedom to give it</li></ul></div>
-    <div class="mapcard a2"><span class="n">Act 2 · Ship</span><h3>Agents on the dev team</h3><p class="small muted">Stride wants a wishlist. The same loop gets coding tools.</p><ul><li>Same loop, new tools</li><li>Permissions you'd sign off on</li><li>Requirements to operations, with your calls</li><li>Does it actually help? Measure it</li></ul></div>
+    <div class="mapcard a2"><span class="n">Act 2 · Ship</span><h3>Agents on the dev team</h3><p class="small muted">Acme Shoe Co. wants a wishlist. The same loop gets coding tools.</p><ul><li>Same loop, new tools</li><li>Permissions you'd sign off on</li><li>Requirements to operations, with your calls</li><li>Does it actually help? Measure it</li></ul></div>
     <div class="mapcard a3"><span class="n">Act 3 · Protect</span><h3>Black Friday fraud</h3><p class="small muted">Traffic spikes, and so do stolen cards. A team of agents helps.</p><ul><li>Models score, agents investigate</li><li>Tune the thresholds</li><li>You're the analyst</li><li>Prompt injection lab</li><li>Rolling it out safely</li></ul></div>
   </div>
   <div class="grid2">
@@ -340,7 +341,7 @@ dl.kv dd{margin:0}
 <section class="ch" data-id="chatbot" data-act="1" data-title="A question a chatbot can't answer" data-task="Ask both the chatbot and the agent">
   <span class="eyebrow a1">Act 1 · Chapter 1</span>
   <h2>A question a chatbot can't answer</h2>
-  <div class="story">Saturday morning. A customer opens Stride's chat: <b>"Do you have the TrailRunner in size 9, and are you open tomorrow?"</b> Ask both assistants and compare.</div>
+  <div class="story">Saturday morning. A customer opens Acme Shoe Co.'s chat: <b>"Do you have the TrailRunner in size 9, and are you open tomorrow?"</b> Ask both assistants and compare.</div>
   <div class="grid2">
     <div class="panel">
       <div class="row"><h3>Plain chatbot</h3><span class="spacer"></span><button class="btn" id="askBot" type="button">Ask it</button></div>
@@ -441,7 +442,7 @@ dl.kv dd{margin:0}
       <div class="rung"><b>L3</b><strong>Acts with approval</strong><span>Prepares a real action and waits for one click.</span></div>
       <div class="rung"><b>L4</b><strong>Acts within limits</strong><span>Takes low-risk actions alone and reports them.</span></div>
     </div>
-    <p class="small">Place each of Stride's actions on the ladder. The rule of thumb: <b>autonomy shrinks as the cost of a mistake grows</b>. You'll use this same ladder in Act 2 and Act 3.</p>
+    <p class="small">Place each of Acme Shoe Co.'s actions on the ladder. The rule of thumb: <b>autonomy shrinks as the cost of a mistake grows</b>. You'll use this same ladder in Act 2 and Act 3.</p>
     <div class="assign" id="ladderQ"></div>
   </div>
 </section>
@@ -451,7 +452,7 @@ dl.kv dd{margin:0}
   <h2>Before the dev team calls</h2>
   <p class="lede">Four quick questions on what you built. Wrong answers explain themselves.</p>
   <div class="panel"><div class="quiz" data-quiz="q1"></div></div>
-  <div class="story" id="act1Bridge">Monday morning, a message from Stride's head of product: <b>"Customers keep asking for a wishlist. Can your agent help the dev team build it?"</b> You're about to find out that a coding agent is the same loop with different tools.</div>
+  <div class="story" id="act1Bridge">Monday morning, a message from Acme Shoe Co.'s head of product: <b>"Customers keep asking for a wishlist. Can your agent help the dev team build it?"</b> You're about to find out that a coding agent is the same loop with different tools.</div>
 </section>
 
 <!-- ======================= ACT 2 ======================= -->
@@ -520,7 +521,7 @@ dl.kv dd{margin:0}
     </div>
   </div>
   <div class="panel" id="metricPanel" hidden>
-    <h3>So what would you measure at Stride?</h3>
+    <h3>So what would you measure at Acme Shoe Co.?</h3>
     <p class="small muted">Pick the metrics that tell you whether agents help the team ship good software. Pick as many as you like, then check.</p>
     <div class="row" id="metricChips"></div>
     <div id="metricOut"></div>
