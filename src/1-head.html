@@ -309,6 +309,39 @@ label.sw.shipped{opacity:.6}
 .cxchart i{flex:1;min-width:1px;border-radius:2px 2px 0 0;background:var(--ok)}
 .cxchart i.warn{background:var(--warn)}.cxchart i.fail{background:var(--risk)}
 
+
+/* ---------- LLM, MCP, RAG, memory, ontology ---------- */
+.toks{display:flex;flex-wrap:wrap;gap:3px;font-family:var(--f-mono);font-size:.86rem;min-height:2rem;align-content:start}
+.toks span{padding:.1rem .3rem;border-radius:5px;background:var(--accent-soft);white-space:pre}
+.toks span:nth-child(3n+2){background:var(--ok-soft)}.toks span:nth-child(3n){background:var(--gate-soft)}
+.bars{display:grid;gap:.4rem}
+.bars .b{display:grid;grid-template-columns:5.5rem minmax(0,1fr) 5.8rem;gap:.6rem;align-items:center;font-size:.88rem}
+.bars .t{height:14px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bars .t i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .3s}
+.bars .b.true .t i{background:var(--ok)}
+.bars .v{font-family:var(--f-mono);font-size:.76rem;color:var(--muted);text-align:right}
+.diagram{width:100%;height:auto;display:block;font-family:var(--f-body)}
+.diagram text{fill:var(--ink);font-size:14px;text-anchor:middle;dominant-baseline:middle}
+.diagram .sub{fill:var(--muted);font-size:13px}
+.diagram .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.diagram .hub{fill:var(--accent-soft);stroke:var(--accent)}
+.diagram .wire{stroke:var(--muted);stroke-width:1.5;opacity:.7}
+.diagram .edge{stroke:var(--line);stroke-width:2;stroke-dasharray:4 5}
+.diagram .edge.on{stroke:var(--act3);stroke-width:3;stroke-dasharray:none}
+.diagram .edge.cut{stroke:var(--warn);stroke-width:2;stroke-dasharray:2 5}
+.diagram .hit{fill:var(--risk-soft);stroke:var(--risk);stroke-width:2.5}
+.diagram .wrong{fill:var(--warn-soft);stroke:var(--warn);stroke-width:2.5}
+.diagram .thing{fill:var(--sunk);stroke:var(--line);stroke-width:1.5}
+.diagram .pt{fill:var(--muted)}
+.diagram .pt.near{fill:var(--accent)}
+.diagram .qpt{fill:var(--gate)}
+.diagram .ray{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:3 4}
+.diagram .lft{text-anchor:start}.diagram .rgt{text-anchor:end}
+.hits{display:grid;gap:.45rem}
+.hit-row{border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;font-size:.88rem;display:grid;gap:.15rem}
+.hit-row.key{border-color:var(--ok);background:var(--ok-soft)}
+.assign .a.stack{grid-template-columns:minmax(0,1fr)}
+
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr);gap:0}
   nav.rail{display:none;position:fixed;inset:52px 0 0 0;z-index:30;background:var(--bg);max-height:none;padding:1rem 16px 3rem}

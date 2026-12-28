@@ -23,12 +23,12 @@
   <div class="story">Every chapter has something to <b>do</b>: step through a run, change a setting and watch what breaks, make the call a human would make. Under each one, open <b>How it's built</b> to see the code that makes it work.</div>
   <p class="small muted">Acme Shoe Co., its store, products, customers and orders are made up for teaching. Real companies are named only where a sourced figure links to its source.</p>
   <div class="map">
-    <div class="mapcard a1"><span class="n">Act 1 · Build</span><h3>Your first agent</h3><p class="small muted">A customer asks a question the shop can't answer with a plain chatbot.</p><ul><li>Chatbot vs agent</li><li>The loop, line by line</li><li>Tools and how the model reads them</li><li>Agent lab: break it on purpose</li><li>How much freedom to give it</li><li>Test it before you change it</li></ul></div>
+    <div class="mapcard a1"><span class="n">Act 1 · Build</span><h3>Your first agent</h3><p class="small muted">A customer asks a question the shop can't answer with a plain chatbot.</p><ul><li>Chatbot vs agent</li><li>What an LLM really does</li><li>The loop, line by line</li><li>Tools, and MCP to share them</li><li>RAG: look it up first</li><li>Memory between chats</li><li>Agent lab: break it on purpose</li><li>How much freedom to give it</li><li>Test it before you change it</li></ul></div>
     <div class="mapcard a2"><span class="n">Act 2 · Ship</span><h3>Agents on the dev team</h3><p class="small muted">Acme Shoe Co. wants a wishlist. The same loop gets coding tools.</p><ul><li>Same loop, new tools</li><li>Folders the agent reads</li><li>Context is a budget</li><li>Permissions you'd sign off on</li><li>Requirements to operations, with your calls</li><li>Does it actually help? Measure it</li></ul></div>
-    <div class="mapcard a3"><span class="n">Act 3 · Protect</span><h3>Black Friday fraud</h3><p class="small muted">Traffic spikes, and so do stolen cards. A team of agents helps.</p><ul><li>Models score, agents investigate</li><li>Tune the thresholds</li><li>You're the analyst</li><li>Prompt injection lab</li><li>Rolling it out safely</li></ul></div>
+    <div class="mapcard a3"><span class="n">Act 3 · Protect</span><h3>Black Friday fraud</h3><p class="small muted">Traffic spikes, and so do stolen cards. A team of agents helps.</p><ul><li>Models score, agents investigate</li><li>Tune the thresholds</li><li>Ontology: a map of the business</li><li>You're the analyst</li><li>Prompt injection lab</li><li>Rolling it out safely</li></ul></div>
   </div>
   <div class="grid2">
-    <div class="panel tight"><h3>Who this is for</h3><p class="small">You can read a little Python and you've used a chatbot. You don't need to have called a model API before. Plan on 60 to 90 minutes for the whole journey. Your progress is saved in this browser.</p></div>
+    <div class="panel tight"><h3>Who this is for</h3><p class="small">You can read a little Python and you've used a chatbot. You don't need to have called a model API before. Plan on 90 to 120 minutes for the whole journey. Your progress is saved in this browser.</p></div>
     <div class="panel tight"><h3>Two kinds of facts</h3><p class="small"><span class="tag src">Sourced</span> means checked against a published page (listed at the end). <span class="tag ill">Illustrative</span> means a made-up example or my own judgement, such as the orders, scores and limits in the simulations.</p></div>
   </div>
 </section>
@@ -51,8 +51,42 @@
   <div class="callout" id="chatLesson" hidden><span class="k">What just happened</span>The chatbot sounded confident and was wrong twice. The agent didn't know more. It <b>looked things up</b>: it asked for tools, your code ran them, and it read the results before answering. Anthropic describes agents as "typically just LLMs using tools based on environmental feedback in a loop." <span class="tag src">Sourced</span></div>
 </section>
 
-<section class="ch" data-id="loop" data-act="1" data-title="The loop, line by line" data-task="Step through the whole run">
+<section class="ch" data-id="llm" data-act="1" data-title="What an LLM really does" data-task="Ask all 3 prompts 20 times">
   <span class="eyebrow a1">Act 1 · Chapter 2</span>
+  <h2>What an LLM really does</h2>
+  <div class="story">Your manager points at the chatbot's reply. <b>"It said we're open on Sunday. Where did it get that?"</b> Nowhere. A large language model (LLM) does one thing: read the text so far and predict what comes next, one small piece at a time.</div>
+  <div class="panel">
+    <h3>Step 1 · Text becomes tokens <span class="tag ill">simplified splitter</span></h3>
+    <p class="small muted">A model doesn't read letters or words. It reads <b>tokens</b>: whole short words, or pieces of longer ones. You pay per token, and the context window is measured in them. Type something.</p>
+    <input type="text" id="tokIn" maxlength="160" spellcheck="false" aria-label="Text to split into tokens">
+    <div class="toks" id="tokOut"></div>
+    <p class="small" id="tokNote"></p>
+  </div>
+  <div class="panel">
+    <h3>Step 2 · Predict the next one <span class="tag ill">teaching numbers</span></h3>
+    <p class="small muted">Pick a prompt. The bars show how likely the model finds each next piece. Then ask the same thing 20 times.</p>
+    <div class="row" id="llmQ"></div>
+    <pre class="code" id="llmPrompt" style="white-space:pre-wrap"></pre>
+    <div class="bars" id="llmBars"></div>
+    <label class="small" for="llmT">Temperature: <b id="llmTOut"></b> <span class="muted" id="llmTSay"></span></label>
+    <input type="range" id="llmT" min="0" max="2" step="0.1" value="1">
+    <div class="row"><button class="btn primary" id="llmAsk" type="button">Ask it 20 times</button><span class="small muted" id="llmCount"></span></div>
+    <div id="llmSay"></div>
+  </div>
+  <div class="callout" id="llmLesson" hidden><span class="k">What just happened</span>A confident false statement like this is called a <b>hallucination</b>. OpenAI's researchers describe them as "plausible but false statements", and say a rare fact can't be predicted from patterns alone. <span class="tag src">Sourced</span> Turning the temperature down to 0 doesn't fix it: the model just gives the same wrong answer every time. Putting the real fact <b>in the prompt</b> does. Most of agent building is getting the right facts in front of the model.</div>
+  <div class="grid3">
+    <div class="part"><span class="k">Trained once</span><p>Its knowledge comes from text it read in training, which stops at a cutoff date. It has never seen your stock, orders or policies.</p></div>
+    <div class="part"><span class="k">Reads a window</span><p>Everything it knows about <b>this</b> chat is the text you send: the context window. It is the model's working memory.</p></div>
+    <div class="part"><span class="k">Forgets after</span><p>The next call starts blank. If a chat seems to remember, it's because your code sent the history again.</p></div>
+  </div>
+  <details class="how"><summary>How it's built: one plain model call</summary><div>
+    <pre class="code" id="llmCode"></pre>
+    <p class="small"><b>Temperature</b> sets how much the model strays from its top choice. Many models let you set it, but the newest Claude models don't accept it, so you steer them with the prompt instead. Even at 0, answers aren't guaranteed to be identical. Real models choose from many thousands of tokens at each step, not four. <span class="tag src">Sourced</span></p>
+  </div></details>
+</section>
+
+<section class="ch" data-id="loop" data-act="1" data-title="The loop, line by line" data-task="Step through the whole run">
+  <span class="eyebrow a1">Act 1 · Chapter 3</span>
   <h2>The loop, line by line</h2>
   <p class="lede">Here is the agent you just used, slowed down. Each press runs one piece. Watch three things move together: the phase, the Python line that's running, and the <code>messages</code> list, which is the agent's whole memory.</p>
   <div class="phases" id="phases"></div>
@@ -71,7 +105,7 @@
 </section>
 
 <section class="ch" data-id="tools" data-act="1" data-title="Tools: what the model reads" data-task="Write a description that runs in 2 steps">
-  <span class="eyebrow a1">Act 1 · Chapter 3</span>
+  <span class="eyebrow a1">Act 1 · Chapter 4</span>
   <h2>Tools are functions plus a description</h2>
   <p class="lede">The model can't see your Python. All it gets is a tool's name, its input schema and a plain-English description. A vague description makes the model guess, and every wrong guess costs a step. Edit the description below and run it.</p>
   <div class="grid2">
@@ -95,8 +129,99 @@
   </div></details>
 </section>
 
+<section class="ch" data-id="mcp" data-act="1" data-title="MCP: one plug for every tool" data-task="Compare both designs and judge 3 servers">
+  <span class="eyebrow a1">Act 1 · Chapter 5</span>
+  <h2>MCP: one plug for every tool</h2>
+  <div class="story">Your stock tool works. Now the dev team's agent wants it, and so does the finance team's assistant. <b>Do you write it three times?</b> The Model Context Protocol (MCP) is an open standard for connecting AI apps to tools and data, so you write each connection once.</div>
+  <div class="panel">
+    <div class="row"><button class="chip" data-mcp="custom" type="button">Custom code for each pair</button><button class="chip" data-mcp="mcp" type="button">MCP in the middle</button></div>
+    <div class="grid2">
+      <div><label class="small" for="mcpA">AI apps: <b id="mcpAOut"></b></label><input type="range" id="mcpA" min="1" max="5" value="3"></div>
+      <div><label class="small" for="mcpS">Systems they need: <b id="mcpSOut"></b></label><input type="range" id="mcpS" min="1" max="5" value="4"></div>
+    </div>
+    <div id="mcpPic"></div>
+    <p id="mcpNote"></p>
+  </div>
+  <div class="panel">
+    <h3>Would you plug this one in?</h3>
+    <p class="small muted">Easy to connect also means easy to connect something you shouldn't. The MCP specification says to treat tools with caution, and not to trust a tool's description unless it comes from a server you trust. <span class="tag src">Sourced</span></p>
+    <div class="assign" id="mcpTrust"></div>
+  </div>
+  <details class="how"><summary>How it's built: your stock tool as an MCP server</summary><div>
+    <pre class="code" id="mcpCode"></pre>
+    <p class="small">The app is the <b>host</b>. It asks the server which tools it has, adds their names and descriptions to the model's tool list, and passes calls along. The model sees ordinary tools, so everything from Chapter 4 about good descriptions still counts. Servers can also offer <b>resources</b> (data to read) and <b>prompts</b> (templates). For one app with one tool, a plain function is simpler.</p>
+  </div></details>
+</section>
+
+<section class="ch" data-id="rag" data-act="1" data-title="RAG: look it up first" data-task="Find one setup that gets all 3 right">
+  <span class="eyebrow a1">Act 1 · Chapter 6</span>
+  <h2>RAG: look it up first</h2>
+  <div class="story">Customers ask about returns, delivery and odd error codes. The answers sit in Acme Shoe Co.'s handbook, which the model has never read. <b>Retrieval-augmented generation (RAG)</b> searches your documents for the passages that fit the question, and puts them in the prompt before the model answers.</div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>1 · Choose a setup</h3>
+      <div class="row" id="ragMode"></div>
+      <p class="small muted" id="ragModeSay"></p>
+      <label class="small" for="ragK">Passages to add to the prompt: <b id="ragKOut"></b></label>
+      <input type="range" id="ragK" min="1" max="4" value="1">
+      <label class="sw"><input type="checkbox" id="ragGuard"><span>Tell it: "Answer only from these passages. If the answer isn't there, say so."</span></label>
+      <h3>2 · See how it does <span class="tag" id="ragScore"></span></h3>
+      <div class="assign" id="ragQs"></div>
+    </div>
+    <div class="panel">
+      <h3>What the search found</h3>
+      <div id="ragMap"></div>
+      <div class="hits" id="ragHits"></div>
+      <h3>What the agent says</h3>
+      <div class="chat" id="ragAns"></div>
+      <div id="ragWhy"></div>
+    </div>
+  </div>
+  <div class="callout ok" id="ragLesson" hidden><span class="k">Two searches, two strengths</span>Searching by meaning finds "worn outdoors" when the customer says "used them on a run". Searching by keyword finds an exact code like PAY-417. Anthropic's tests also found that combining the two beat meaning alone. And no search can find what isn't written down, so the agent needs permission to say "I don't know". <span class="tag src">Sourced</span></div>
+  <details class="how"><summary>How it's built: split, embed, search, answer</summary><div>
+    <pre class="code" id="ragCode"></pre>
+    <p class="small">An <b>embedding</b> is a list of numbers that places a text on a map of meaning, so texts about the same thing land close together. Real maps have hundreds of dimensions. This one is drawn flat with positions I chose. Two things go wrong most often: passages cut in the middle of a rule, and old versions of a document left in the index.</p>
+    <p class="small"><b>You may not need it.</b> Anthropic suggests that if your documents come to less than about 200,000 tokens (roughly 500 pages), you can simply put them all in the prompt. In an agent, search is often just another tool, so the model decides when to look something up. <span class="tag src">Sourced</span></p>
+  </div></details>
+</section>
+
+<section class="ch" data-id="memory" data-act="1" data-title="Memory between chats" data-task="Pass Friday's test">
+  <span class="eyebrow a1">Act 1 · Chapter 7</span>
+  <h2>Memory between chats</h2>
+  <div class="story">On Monday, Maya chats with the store helper for ten minutes. On Friday she's back: <b>"Any new shoes for me?"</b> The model starts blank every time. It only knows what your agent chose to write down.</div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Monday · what should it save?</h3>
+      <p class="small muted">Tick the notes worth keeping. Then jump to Friday.</p>
+      <div class="checks" id="memItems"></div>
+      <button class="btn primary" id="memRun" type="button">Jump to Friday</button>
+    </div>
+    <div class="panel">
+      <h3>Friday</h3>
+      <div class="chat" id="memChat"><p class="small muted">Choose some notes and jump ahead.</p></div>
+      <div class="checks" id="memNotes"></div>
+      <div id="memVerdict"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Three places a fact can live</h3>
+    <div class="tblwrap"><table>
+      <thead><tr><th></th><th>What it holds</th><th>How long</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><b>Context</b></td><td>This chat: messages and tool results</td><td>Until the chat ends</td><td>"She asked about size 9 a minute ago"</td></tr>
+        <tr><td><b>Memory</b></td><td>Notes the agent wrote for later</td><td>Across chats</td><td>"Maya needs a wide fit"</td></tr>
+        <tr><td><b>RAG</b></td><td>Documents people wrote</td><td>Until the document changes</td><td>"Returns are free for 30 days"</td></tr>
+      </tbody></table></div>
+    <p class="small muted">And for anything that changes by the minute, like stock or an order's status, use a tool and look it up fresh.</p>
+  </div>
+  <details class="how"><summary>How it's built: memory is a folder and a tool that writes to it</summary><div>
+    <pre class="code" id="memCode"></pre>
+    <p class="small">There's no special brain here: memory is files or database rows that your code loads into the context at the start of the next chat. Claude has a ready-made memory tool that works this way, with your code deciding where the files live. <span class="tag src">Sourced</span> Keep one store per customer, let customers see and delete their notes, and check privacy rules before you save anything personal.</p>
+  </div></details>
+</section>
+
 <section class="ch" data-id="lab" data-act="1" data-title="Agent lab: break it on purpose" data-task="Run 3 different setups">
-  <span class="eyebrow a1">Act 1 · Chapter 4</span>
+  <span class="eyebrow a1">Act 1 · Chapter 8</span>
   <h2>Agent lab: break it on purpose</h2>
   <p class="lede">You decide what the agent can do. Switch tools on and off, change the step limit, add or remove the human gate, then run a customer request. The code on the right is regenerated from your choices.</p>
   <div class="grid2">
@@ -122,7 +247,7 @@
 </section>
 
 <section class="ch" data-id="level" data-act="1" data-title="How much freedom?" data-task="Sort all 5 and place all 4">
-  <span class="eyebrow a1">Act 1 · Chapter 5</span>
+  <span class="eyebrow a1">Act 1 · Chapter 9</span>
   <h2>How much freedom should it get?</h2>
   <p class="lede">Two decisions come before any build. First, do you even need an agent, or is a fixed workflow enough? Second, how much is it allowed to do without a person?</p>
   <div class="panel">
@@ -144,7 +269,7 @@
 </section>
 
 <section class="ch" data-id="evals" data-act="1" data-title="Test it before you change it" data-task="Reach 10 of 10 with no regressions">
-  <span class="eyebrow a1">Act 1 · Chapter 6</span>
+  <span class="eyebrow a1">Act 1 · Chapter 10</span>
   <h2>Test it before you change it</h2>
   <div class="story">The store helper is live. Your manager has four ideas to make it better, and wants them all shipped by Friday. An agent's behaviour shifts with every prompt, tool or model change, so before anything ships, it has to pass the <b>eval set</b>: ten real customer conversations with a check for each.</div>
   <div class="grid2 wl">
@@ -166,29 +291,29 @@
   </div></details>
 </section>
 
-<section class="ch" data-id="check1" data-act="1" data-title="Checkpoint: Act 1" data-task="Answer all 4">
+<section class="ch" data-id="check1" data-act="1" data-title="Checkpoint: Act 1" data-task="Answer all 6">
   <span class="eyebrow a1">Act 1 · Checkpoint</span>
   <h2>Before the dev team calls</h2>
-  <p class="lede">Four quick questions on what you built. Wrong answers explain themselves.</p>
+  <p class="lede">Six quick questions on what you built. Wrong answers explain themselves.</p>
   <div class="panel"><div class="quiz" data-quiz="q1"></div></div>
   <div class="story" id="act1Bridge">Monday morning, a message from Acme Shoe Co.'s head of product: <b>"Customers keep asking for a wishlist. Can your agent help the dev team build it?"</b> You're about to find out that a coding agent is the same loop with different tools.</div>
 </section>
 
 <!-- ======================= ACT 2 ======================= -->
 <section class="ch" data-id="turn" data-act="2" data-title="Same loop, new tools" data-task="Morph the agent into all three">
-  <span class="eyebrow a2">Act 2 · Chapter 7</span>
+  <span class="eyebrow a2">Act 2 · Chapter 11</span>
   <h2>Same loop, new tools</h2>
   <p class="lede">Every agent in this journey has the same six parts. What changes between a shop assistant and a coding agent is what goes in each box. Switch between them and watch which parts change.</p>
   <div class="row" id="morphChips"></div>
   <div class="anat" id="anat"></div>
   <details class="how"><summary>How it's built: what actually changes in code</summary><div>
     <pre class="code" id="morphCode"></pre>
-    <p class="small">The <code>run_agent</code> loop from Chapter 2 doesn't change at all. You swap the system prompt (or a rules file like <code>CLAUDE.md</code> / <code>AGENTS.md</code>), the tool list, and the approval list. That's why it pays to learn the loop once.</p>
+    <p class="small">The <code>run_agent</code> loop from Chapter 3 doesn't change at all. You swap the system prompt (or a rules file like <code>CLAUDE.md</code> / <code>AGENTS.md</code>), the tool list, and the approval list. That's why it pays to learn the loop once.</p>
   </div></details>
 </section>
 
 <section class="ch" data-id="folders" data-act="2" data-title="Folders the agent reads" data-task="Try 3 tasks and place all 6 rules">
-  <span class="eyebrow a2">Act 2 · Chapter 8</span>
+  <span class="eyebrow a2">Act 2 · Chapter 12</span>
   <h2>Folders the agent reads</h2>
   <div class="story">Before the agent touches the wishlist code, the tech lead asks two questions: <b>"Where does it find our rules? And how do we stop it reading what it shouldn't?"</b> The answer is a handful of files and folders. Some are guidance the model reads. Others are enforced by code.</div>
   <div class="row" id="fsMode"></div>
@@ -217,7 +342,7 @@
 </section>
 
 <section class="ch" data-id="context" data-act="2" data-title="Context is a budget" data-task="Finish the 120-step run, sharp to the end">
-  <span class="eyebrow a2">Act 2 · Chapter 9</span>
+  <span class="eyebrow a2">Act 2 · Chapter 13</span>
   <h2>Context is a budget</h2>
   <p class="lede">Every step of the loop sends the <b>whole</b> context back to the model: the rules, the files it read, every tool result so far. A long coding run on the wishlist takes 120 steps. Choose how the agent manages its context, then run it.</p>
   <div class="grid2">
@@ -241,7 +366,7 @@
 </section>
 
 <section class="ch" data-id="perms" data-act="2" data-title="Permissions you'd sign off on" data-task="Find a safe, capable set">
-  <span class="eyebrow a2">Act 2 · Chapter 10</span>
+  <span class="eyebrow a2">Act 2 · Chapter 14</span>
   <h2>Permissions you'd sign off on</h2>
   <div class="story">The tech lead says: <b>"Fine, but I'm not giving a bot the keys to production."</b> Choose what the coding agent may do. It needs enough to build and test the wishlist, and nothing that could hurt you if it's wrong or gets tricked.</div>
   <div class="grid2">
@@ -259,7 +384,7 @@
 </section>
 
 <section class="ch" data-id="pipeline" data-act="2" data-title="Wishlist: idea to production" data-task="Make the call at all 7 stages">
-  <span class="eyebrow a2">Act 2 · Chapter 11</span>
+  <span class="eyebrow a2">Act 2 · Chapter 15</span>
   <h2>The wishlist, from idea to production</h2>
   <p class="lede">Follow one feature through seven stages. At each one, step through the agent's run, then <b>you</b> make the human call at the gate. Your choices carry forward: a bad call early comes back to bite later.</p>
   <div class="track" id="track"></div>
@@ -276,7 +401,7 @@
 </section>
 
 <section class="ch" data-id="measure" data-act="2" data-title="Does it actually help?" data-task="Make your guess">
-  <span class="eyebrow a2">Act 2 · Chapter 12</span>
+  <span class="eyebrow a2">Act 2 · Chapter 16</span>
   <h2>Does it actually help?</h2>
   <div class="story">The wishlist shipped. The CFO asks: <b>"So, did the agents make us faster?"</b> Before you answer, make a guess about a real experiment.</div>
   <div class="panel">
@@ -309,7 +434,7 @@
 
 <!-- ======================= ACT 3 ======================= -->
 <section class="ch" data-id="arch" data-act="3" data-title="Models score, agents investigate" data-task="Compare both designs">
-  <span class="eyebrow a3">Act 3 · Chapter 13</span>
+  <span class="eyebrow a3">Act 3 · Chapter 17</span>
   <h2>Models score, agents investigate</h2>
   <p class="lede">Your first idea might be "run the agent on every order." Try it, then try the design fraud teams actually use, and compare what each costs at checkout.</p>
   <div class="panel">
@@ -328,7 +453,7 @@
 </section>
 
 <section class="ch" data-id="thresh" data-act="3" data-title="Tune the thresholds" data-task="No automatic mistakes, 22 or fewer for the agent">
-  <span class="eyebrow a3">Act 3 · Chapter 14</span>
+  <span class="eyebrow a3">Act 3 · Chapter 18</span>
   <h2>Tune the two cut-offs</h2>
   <p class="lede">Below one score, orders are approved instantly. Above another, they're declined. Everything between goes to the agent. Move the lines over 40 orders and find a balance: no fraud approved, no good customer declined, and not too much work for the agent. <span class="tag ill">Illustrative</span></p>
   <div class="panel">
@@ -343,8 +468,48 @@
   </div>
 </section>
 
+<section class="ch" data-id="ontology" data-act="3" data-title="Ontology: a map of the business" data-task="Find all 4 linked orders and no innocent ones">
+  <span class="eyebrow a3">Act 3 · Chapter 19</span>
+  <h2>Ontology: give the agent a map of the business</h2>
+  <div class="story">Order K-101 is confirmed fraud. You ask the investigator: <b>"What else is connected to it?"</b> It stalls. Payments, the shop and the warehouse each use their own names for things, and nobody has told it what "connected" means.</div>
+  <p class="lede">An <b>ontology</b> is that missing agreement: the kinds of things in your business, how they relate, and the rules about them, written so that both people and code can use it. Tom Gruber's widely used definition describes it as a way "to model a domain of knowledge", typically with classes, attributes and relationships. <span class="tag src">Sourced</span></p>
+  <div class="panel">
+    <h3>Step 1 · Agree on the kinds of things <span class="tag" id="onMapScore"></span></h3>
+    <p class="small muted">Five fields from three systems. Which kind of thing does each one identify?</p>
+    <div class="assign" id="onMapQ"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Step 2 · Say how they connect</h3>
+      <p class="small muted">Turn on the relationships the agent may follow, and the rule. It starts at K-101 and follows every link it's allowed to.</p>
+      <div class="checks" id="onRel"></div>
+      <div class="stats" id="onStats" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+      <div id="onVerdict"></div>
+    </div>
+    <div class="panel">
+      <h3>The orders, as a graph <span class="tag ill">Illustrative orders</span></h3>
+      <div class="tblwrap" id="onGraph"></div>
+      <div class="row small muted"><span class="evk fail"></span>linked to the fraud<span class="evk warn"></span>innocent, but flagged</div>
+      <p class="small muted">Only things shared by two orders are drawn. Dashed lines exist in the data, but the agent hasn't been told it can follow them.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Ontology, knowledge graph, RAG: which is which?</h3>
+    <div class="grid3">
+      <div class="part"><span class="k">Ontology</span><p>The kinds and the rules. "An order is paid with a card. A parcel locker is shared by strangers."</p></div>
+      <div class="part"><span class="k">Knowledge graph</span><p>The facts, filled in using those kinds. "K-101 was placed from device D-7."</p></div>
+      <div class="part"><span class="k">RAG</span><p>Finds passages that sound like the question. Good for policies, weak at "follow these links three steps out".</p></div>
+    </div>
+  </div>
+  <details class="how"><summary>How it's built: the map, and a tool that follows it</summary><div>
+    <pre class="code" id="onCode"></pre>
+    <p class="small">This is what sits behind the <code>device_graph</code> tool in the investigator's toolbox. The model asks the question, and <b>code</b> walks the links, so it can't invent a connection. The ontology also goes in the prompt, so the model uses the same words as your data.</p>
+    <p class="small">You don't need special software to begin: a short file and your existing database will do. Larger projects use graph databases and W3C standards such as OWL, for describing classes and relationships, and SHACL, for checking that data follows the rules. Start with the five or so kinds your agent really asks about, and add more when a question needs them. <span class="tag src">Sourced</span></p>
+  </div></details>
+</section>
+
 <section class="ch" data-id="analyst" data-act="3" data-title="You're the analyst" data-task="Finish 3 cases">
-  <span class="eyebrow a3">Act 3 · Chapter 15</span>
+  <span class="eyebrow a3">Act 3 · Chapter 20</span>
   <h2>You're the analyst</h2>
   <p class="lede">Pick an order from the Black Friday queue and step it through the agents. When a case reaches the human gate, it's your call. <span class="tag ill">Illustrative orders</span></p>
   <div class="row" id="caseChips"></div>
@@ -366,7 +531,7 @@
 </section>
 
 <section class="ch" data-id="inject" data-act="3" data-title="Prompt injection lab" data-task="Stop the attack with both defences">
-  <span class="eyebrow a3">Act 3 · Chapter 16</span>
+  <span class="eyebrow a3">Act 3 · Chapter 21</span>
   <h2>Prompt injection lab</h2>
   <div class="story">A refund claim arrives for $310. The customer's note was written by the fraudster, and the agent reads it. <b>Can text alone talk your agent into moving money?</b></div>
   <div class="grid2">
@@ -389,7 +554,7 @@
 </section>
 
 <section class="ch" data-id="rollout" data-act="3" data-title="Roll it out safely" data-task="Tick at least 6 guardrails">
-  <span class="eyebrow a3">Act 3 · Chapter 17</span>
+  <span class="eyebrow a3">Act 3 · Chapter 22</span>
   <h2>Roll it out safely</h2>
   <p class="lede">Nobody switches an agent straight to autonomy. Step through the three phases, then tick off the guardrails you'd want before your own agent goes live.</p>
   <div class="panel">
@@ -404,7 +569,7 @@
   </div>
 </section>
 
-<section class="ch" data-id="check3" data-act="3" data-title="Checkpoint: Act 3" data-task="Answer all 4">
+<section class="ch" data-id="check3" data-act="3" data-title="Checkpoint: Act 3" data-task="Answer all 5">
   <span class="eyebrow a3">Act 3 · Checkpoint</span>
   <h2>Monday after Black Friday</h2>
   <div class="panel"><div class="quiz" data-quiz="q3"></div></div>
@@ -423,11 +588,19 @@
   </div>
   <div class="panel">
     <h3>Sources</h3>
-    <p class="small muted">Pages read on 3 December 2026, and on 19 December 2026 for the evals, context and folder chapters. Vendor results are what each vendor reports about itself.</p>
+    <p class="small muted">Pages read on 3 December 2026, on 19 December 2026 for the evals, context and folder chapters, and on 28 December 2026 for the LLM, MCP, RAG, memory and ontology chapters. Vendor results are what each vendor reports about itself.</p>
     <ol class="small" style="margin:0;padding-left:1.2rem;display:grid;gap:.3rem">
       <li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Anthropic: Building effective agents</a></li>
       <li><a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" rel="noopener">Anthropic: Demystifying evals for AI agents</a></li>
       <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic: Effective context engineering for AI agents</a></li>
+      <li><a href="https://platform.claude.com/docs/en/about-claude/glossary" target="_blank" rel="noopener">Claude docs: Glossary (tokens, temperature, pretraining, RAG)</a></li>
+      <li><a href="https://openai.com/index/why-language-models-hallucinate/" target="_blank" rel="noopener">OpenAI: Why language models hallucinate</a></li>
+      <li><a href="https://modelcontextprotocol.io/specification/2026-07-28" target="_blank" rel="noopener">Model Context Protocol: Specification (July 2026)</a></li>
+      <li><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al.: Retrieval-Augmented Generation (2020)</a></li>
+      <li><a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">Anthropic: Contextual retrieval</a></li>
+      <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool" target="_blank" rel="noopener">Claude docs: Memory tool</a></li>
+      <li><a href="https://tomgruber.org/writing/definition-of-ontology/" target="_blank" rel="noopener">Tom Gruber: Ontology (definition)</a></li>
+      <li><a href="https://www.w3.org/TR/shacl/" target="_blank" rel="noopener">W3C: Shapes Constraint Language (SHACL)</a></li>
       <li><a href="https://code.claude.com/docs/en/claude-directory" target="_blank" rel="noopener">Claude Code docs: Explore the .claude directory</a></li>
       <li><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Claude Code docs: CLAUDE.md, AGENTS.md and rules</a></li>
       <li><a href="https://code.claude.com/docs/en/agent-sdk" target="_blank" rel="noopener">Claude Agent SDK documentation</a></li>

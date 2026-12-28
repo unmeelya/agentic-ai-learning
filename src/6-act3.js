@@ -97,6 +97,96 @@ labels.save(case.id, decision, agreed=decision == case_file.recommend)`},
   lo.addEventListener('input',render); hi.addEventListener('input',render); render();
 })();
 
+/* ---------- Ontology: kinds, relationships, rules ---------- */
+(function(){
+  const KINDS=['Customer','Card','Device','Address'];
+  const F=[
+    {s:'Shop',f:'account_id',a:'Customer',w:'One account, one customer record.'},
+    {s:'Payments',f:'pan_token',a:'Card',w:'A stand-in for the card number, so you can match cards without storing them.'},
+    {s:'Shop',f:'browser_fingerprint',a:'Device',w:'It identifies the browser or phone, not the person using it.'},
+    {s:'Warehouse',f:'consignee_addr',a:'Address',w:'The shop calls the same thing ship_to. Two names, one kind.'},
+    {s:'Payments',f:'cardholder_email',a:'Customer',w:'It names a person, so it helps match them to a customer. It is not the card itself.'}
+  ];
+  const REL=[
+    {id:'dev',t:'Order → placed from → Device'},
+    {id:'card',t:'Order → paid with → Card'},
+    {id:'addr',t:'Order → ships to → Address'}
+  ];
+  const O={'K-101':[320,120],'K-102':[195,120],'K-103':[70,120],'K-104':[445,120],'K-105':[320,270],'K-106':[445,270]};
+  const RING=['K-101','K-102','K-103','K-104'];
+  const TH=[
+    {id:'D-7',k:'dev',l:'Device D-7',x:257,y:40,o:['K-101','K-102']},
+    {id:'C-3',k:'card',l:'Card C-3',x:132,y:40,o:['K-102','K-103']},
+    {id:'A-9',k:'addr',l:'Flat 9',x:382,y:40,o:['K-101','K-104']},
+    {id:'L-1',k:'addr',l:'Parcel locker',x:195,y:200,o:['K-102','K-105'],shared:1}
+  ];
+  const st=store.get('onto',{map:{},rel:{},rule:false});
+  const usable=t=>st.rel[t.k]&&!(t.shared&&st.rule);
+  function walk(){ // the same breadth-first walk the Python below does
+    const seen=['K-101'], q=['K-101'];
+    while(q.length){const o=q.shift();TH.filter(t=>usable(t)&&t.o.includes(o)).forEach(t=>t.o.forEach(n=>{if(!seen.includes(n)){seen.push(n);q.push(n)}}))}
+    return seen;
+  }
+  function graph(seen){
+    let g='';
+    TH.forEach(t=>t.o.forEach(o=>{const c=usable(t)?' on':(st.rel[t.k]?' cut':'');g+='<line class="edge'+c+'" x1="'+t.x+'" y1="'+t.y+'" x2="'+O[o][0]+'" y2="'+O[o][1]+'"/>'}));
+    TH.forEach(t=>{const w=t.shared?104:84;g+='<rect class="thing" x="'+(t.x-w/2)+'" y="'+(t.y-15)+'" width="'+w+'" height="30" rx="15"/><text class="sub" x="'+t.x+'" y="'+t.y+'">'+t.l+'</text>'});
+    Object.entries(O).forEach(([o,[x,y]])=>{const hit=seen.includes(o),c=hit?(RING.includes(o)?' hit':' wrong'):'';
+      g+='<rect class="box'+c+'" x="'+(x-38)+'" y="'+(y-19)+'" width="76" height="38" rx="8"/><text x="'+x+'" y="'+y+'" style="font-weight:600;font-size:16px">'+o+'</text>'});
+    g+='<text class="sub" x="320" y="152">confirmed fraud</text>';
+    return '<svg class="diagram" viewBox="25 15 470 285" role="img" aria-label="Graph of six orders and the devices, cards and addresses they share. Linked now: '+seen.join(', ')+'">'+g+'</svg>';
+  }
+  function render(){
+    const right=F.filter((f,i)=>st.map[i]===f.a).length;
+    $('#onMapScore').textContent=right+' of '+F.length;
+    $('#onMapQ').innerHTML=F.map((f,i)=>{const a=st.map[i];
+      return '<div class="a" data-i="'+i+'"><span><span class="tag">'+f.s+'</span> <code>'+f.f+'</code></span><div class="row">'+KINDS.map(k=>'<button type="button" class="chip'+(a===k?(k===f.a?' ok':' no'):'')+'" data-k="'+k+'">'+k+'</button>').join('')+'</div>'+
+        (a?'<span class="fb">'+(a===f.a?'Right. ':'Not quite: '+f.a+'. ')+esc(f.w)+'</span>':'')+'</div>'}).join('');
+    $('#onRel').innerHTML=REL.map(r=>'<label class="sw"><input type="checkbox" data-r="'+r.id+'"'+(st.rel[r.id]?' checked':'')+'><span>'+esc(r.t)+'</span></label>').join('')+
+      '<label class="sw"><input type="checkbox" data-r="rule"'+(st.rule?' checked':'')+'><span>Rule: a parcel locker is not a link<small>Hundreds of strangers use the same locker, so sharing one says nothing.</small></span></label>';
+    const seen=walk(), found=seen.filter(o=>RING.includes(o)).length, wrong=seen.length-found, any=Object.values(st.rel).some(Boolean);
+    $('#onGraph').innerHTML=graph(seen);
+    $('#onStats').innerHTML='<div><b>'+found+' of 4</b><span>fraud orders found</span></div><div><b'+(wrong?' style="color:var(--warn)"':'')+'>'+wrong+'</b><span>innocent orders flagged</span></div>';
+    let c,h;
+    if(!any){c='meh';h='<b>No relationships, no answer.</b> The agent has the orders, but nothing says which facts connect them.'}
+    else if(wrong){c='bad';h='<b>K-105 is a real customer.</b> They only used the same parcel locker. The data is correct. The <b>meaning</b> is wrong: "same address" isn\'t always "same person". Add the rule.'}
+    else if(found<4){c='meh';h='<b>'+(found===1?'Nothing new yet.':'Getting there.')+'</b> Fraud rings change one thing at a time: a new card on the same device, then a new device with the same card. Let the agent follow more kinds of link.'}
+    else{c='good';h='<b>All 4 found, nobody innocent flagged.</b> K-103 shares nothing with K-101 directly. The agent reached it in two hops: same device as K-102, which used the same card.'}
+    $('#onVerdict').innerHTML='<div class="outcome '+c+'">'+h+'</div>';
+    const rel=[st.rel.dev&&'"placed_from": "Device"',st.rel.card&&'"paid_with": "Card"',st.rel.addr&&'"ships_to": "Address"'].filter(Boolean);
+    $('#onCode').innerHTML=code(`# ontology.py: the map, as you've set it above
+KINDS = ["Customer", "Order", "Device", "Card", "Address"]
+SAME_THING = {"consignee_addr": "Address", "ship_to": "Address",
+              "pan_token": "Card", "browser_fingerprint": "Device"}
+ORDER_LINKS = {${rel.join(', ')}}
+
+def counts_as_link(thing):
+    ${st.rule?'return thing.type != "parcel_locker"     # shared by strangers':'return True                               # no rule yet'}
+
+# The tool the investigator calls. Code walks the graph, not the model.
+def linked_orders(order_id, max_hops=3):
+    found, frontier = {order_id: []}, [order_id]
+    for hop in range(max_hops):
+        next_frontier = []
+        for order in frontier:
+            for link in ORDER_LINKS:
+                thing = graph.follow(order, link)
+                if not counts_as_link(thing):
+                    continue
+                for other in graph.orders_with(link, thing):
+                    if other not in found:
+                        found[other] = found[order] + [(link, thing.id)]
+                        next_frontier.append(other)
+        frontier = next_frontier
+    return found      # each order, with the path that proves the link`);
+    store.set('onto',st);
+    if(found===4&&!wrong)markDone('ontology');
+  }
+  $('#onMapQ').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){st.map[b.closest('.a').dataset.i]=b.dataset.k;render()}});
+  $('#onRel').addEventListener('change',e=>{const i=e.target.closest('[data-r]');if(!i)return;if(i.dataset.r==='rule')st.rule=i.checked;else st.rel[i.dataset.r]=i.checked;render()});
+  render();
+})();
+
 /* ---------- Ch12: you're the analyst ---------- */
 (function(){
   const ST=[['event','Event'],['signals','Signals'],['scorer','Score'],['investigator','Investigate'],['action','Act'],['human','Human'],['learning','Learn']];
@@ -299,10 +389,10 @@ def run_tool(name, args):
   $('#recap').innerHTML='<thead><tr><th>Part</th>'+Object.values(AGENTS).map(a=>'<th>'+esc(a.name)+'<br><span style="text-transform:none">'+a.act+'</span></th>').join('')+'</tr></thead><tbody>'+
     PARTS.map(p=>'<tr><td><b>'+p+'</b></td>'+Object.values(AGENTS).map(a=>'<td>'+esc(a[p])+'</td>').join('')+'</tr>').join('')+'</tbody>';
   const PATH=[
-    ['Week 1','Make one plain API call, then write the 17-line loop from Chapter 2 with fake tools.'],
-    ['Week 2','Add real tools (your own API or an MCP server). Write descriptions and error messages like Chapter 3.'],
-    ['Week 3','Build a 20-case eval set like Chapter 6 and run it after every prompt or tool change.'],
-    ['Week 4','Use a coding agent on a real repo, with a short CLAUDE.md or AGENTS.md (Chapter 8) and the permissions from Chapter 10.'],
+    ['Week 1','Make one plain API call, then write the 17-line loop from Chapter 3 with fake tools.'],
+    ['Week 2','Add real tools (your own API or an MCP server). Write descriptions and error messages like Chapter 4, then add RAG over one real document set (Chapter 6).'],
+    ['Week 3','Build a 20-case eval set like Chapter 10 and run it after every prompt or tool change.'],
+    ['Week 4','Use a coding agent on a real repo, with a short CLAUDE.md or AGENTS.md (Chapter 12) and the permissions from Chapter 14.'],
     ['Week 5','Rebuild your agent with a framework such as the Claude Agent SDK and compare it with your own loop.'],
     ['Week 6','Run one agent in shadow mode on a real process at work, and measure it against a baseline.']
   ];
